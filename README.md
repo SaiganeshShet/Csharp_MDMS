@@ -64,3 +64,17 @@ To add a new migration in future tasks:
 dotnet ef migrations add <MigrationName> --project Backend/MDMS.Infrastructure --startup-project Backend/MDMS.API --output-dir Persistence/Migrations
 ```
 
+## Development Seed Data & Accounts
+
+In `Development` mode, `Backend/MDMS.API` automatically runs an idempotent, deterministic `Bogus` seed (`MdmsDbSeeder`) on startup once `ConnectionStrings:DefaultConnection` is configured and migrations are applied (re-running skips if data already exists).
+
+- **Default Development Password:** `MdmsDev@2026!` (stored as Identity password hashes via `UserManager`; optionally overridable via `Seed:DevPassword` in `user-secrets` or environment variables)
+- **Enterprise Admin:** `enterprise@mdms.test`
+- **Zone Admins:**
+  - `zone1@mdms.test` — Bengaluru Central (`560001`)
+  - `zone2@mdms.test` — Mumbai West (`400050`)
+  - `zone3@mdms.test` — Pune East (`411014`)
+  - `zone4@mdms.test` — Hyderabad South (`500001`)
+- **Customers (`EndUser`):** `customer1@mdms.test` through `customer48@mdms.test` (12 per zone; `customer1@mdms.test` owns 3 meters with full daily readings across all 12 months plus 24-hour interval readings)
+
+

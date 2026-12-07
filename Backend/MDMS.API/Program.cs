@@ -1,6 +1,7 @@
 using System.Text;
 using MDMS.API.Options;
 using MDMS.Infrastructure;
+using MDMS.Infrastructure.Persistence.Seed;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
@@ -92,6 +93,7 @@ app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
 {
+    await MdmsDbSeeder.SeedDevelopmentDataAsync(app.Services, app.Configuration);
     app.UseSwagger();
     app.UseSwaggerUI(options =>
     {
