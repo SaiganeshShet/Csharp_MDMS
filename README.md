@@ -1,1 +1,51 @@
-﻿# MDMS - Meter Data Management System
+# MDMS - Meter Data Management System
+
+Meter Data Management System built on **.NET 10 (`net10.0`)** with PostgreSQL (`cs_mdms_db`).
+
+## Solution Structure
+
+- `Frontend/MDMS.Web` — ASP.NET Core MVC + Razor + Bootstrap + Chart.js (communicates with `MDMS.API` via typed `HttpClient` services; no references to Backend projects)
+- `Backend/MDMS.API` — ASP.NET Core Web API (thin controllers, JWT Bearer auth, ProblemDetails, Swagger UI in Development)
+- `Backend/MDMS.Application` — Application services, business logic, and DTOs (references `MDMS.Domain`)
+- `Backend/MDMS.Domain` — Domain entities, enums, and core abstractions (no project dependencies)
+- `Backend/MDMS.Infrastructure` — EF Core `DbContext` (Npgsql), ASP.NET Core Identity, migrations, persistence (references `MDMS.Application`, `MDMS.Domain`)
+- `Tests/MDMS.Tests` — xUnit test project (references `MDMS.Domain`, `MDMS.Application`)
+
+## Local Ports
+
+Both apps run independently on fixed ports defined in each project's `Properties/launchSettings.json`:
+
+| App | HTTPS | HTTP | Notes |
+| --- | --- | --- | --- |
+| `Backend/MDMS.API` | `https://localhost:7001` | `http://localhost:5001` | Swagger UI (Development only): `https://localhost:7001/swagger` |
+| `Frontend/MDMS.Web` | `https://localhost:7002` | `http://localhost:5002` | MVC Web UI |
+
+## Configuration & Secrets
+
+Only `appsettings.Example.json` files are committed. Supply secrets and environment-specific settings via `dotnet user-secrets` or environment variables (or a local gitignored `appsettings.Development.json`).
+
+### Backend (`Backend/MDMS.API`)
+
+Configure via `dotnet user-secrets --project Backend/MDMS.API`:
+
+- `ConnectionStrings:DefaultConnection` (e.g. `Host=localhost;Port=5432;Database=cs_mdms_db;Username=postgres;Password=...`)
+- `Jwt:Issuer`, `Jwt:Audience`, `Jwt:Key`, `Jwt:ExpiryMinutes`
+- `Smtp:Host`, `Smtp:Port`, `Smtp:Username`, `Smtp:Password`, `Smtp:FromEmail`, `Smtp:FromName`, `Smtp:EnableSsl`
+- `Cors:AllowedOrigins:0`, `Cors:AllowedOrigins:1`, ... (e.g. `https://localhost:7002`, `http://localhost:5002`)
+
+### Frontend (`Frontend/MDMS.Web`)
+
+Configure via `dotnet user-secrets --project Frontend/MDMS.Web` or environment variables:
+
+- `Api:BaseUrl` (default API URL: `https://localhost:7001`)
+
+## Build & Run
+
+```powershell
+dotnet build
+dotnet test
+
+# Run API and Web independently (in separate terminals)
+dotnet run --project Backend/MDMS.API
+dotnet run --project Frontend/MDMS.Web
+```

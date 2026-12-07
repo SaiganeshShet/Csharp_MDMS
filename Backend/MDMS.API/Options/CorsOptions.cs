@@ -1,0 +1,11 @@
+namespace MDMS.API.Options;
+
+/// <summary>
+/// Configuration options for allowed CORS origins.
+/// </summary>
+public sealed class CorsOptions
+{
+    public const string SectionName = "Cors";
+
+    public string[] AllowedOrigins { get; set; } = [];
+}

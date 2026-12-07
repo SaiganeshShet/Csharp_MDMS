@@ -481,4 +481,11 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 
-Add-Content .gitignore "`nappsettings.Development.json`nappsettings.Local.json`nexports/`n*.log"
+# App settings with potential secrets (commit only appsettings.Example.json)
+**/appsettings.json
+**/appsettings.*.json
+!**/appsettings.Example.json
+
+# Local exports and logs
+exports/
+*.log
