@@ -1,5 +1,6 @@
 using System.Text;
 using MDMS.API.Options;
+using MDMS.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
@@ -10,7 +11,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddControllers();
 
 // Bind externalized configuration (supplied via dotnet user-secrets or environment variables).
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddOptions<JwtOptions>()
     .BindConfiguration(JwtOptions.SectionName);
 builder.Services.AddOptions<SmtpOptions>()
@@ -83,9 +84,6 @@ if (builder.Environment.IsDevelopment())
         });
     });
 }
-
-// Keep reference until Infrastructure DbContext registration is wired in a later task.
-_ = connectionString;
 
 var app = builder.Build();
 

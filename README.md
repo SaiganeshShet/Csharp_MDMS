@@ -49,3 +49,18 @@ dotnet test
 dotnet run --project Backend/MDMS.API
 dotnet run --project Frontend/MDMS.Web
 ```
+
+## Database Migrations
+
+Ensure PostgreSQL is running on `localhost:5432` with database `cs_mdms_db` (or configured via `ConnectionStrings:DefaultConnection` in `user-secrets` / environment variables), then apply migrations with:
+
+```powershell
+dotnet ef database update --project Backend/MDMS.Infrastructure --startup-project Backend/MDMS.API
+```
+
+To add a new migration in future tasks:
+
+```powershell
+dotnet ef migrations add <MigrationName> --project Backend/MDMS.Infrastructure --startup-project Backend/MDMS.API --output-dir Persistence/Migrations
+```
+
