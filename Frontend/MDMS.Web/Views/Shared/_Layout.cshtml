@@ -3,7 +3,8 @@
     var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? User.FindFirst("role")?.Value;
     var menu = RoleMenuConfig.ForRole(role);
     var path = Context.Request.Path.Value ?? "/";
-    var isLogin = path.StartsWith("/login", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/access-denied", StringComparison.OrdinalIgnoreCase);
+    var publicShellPath = new[]{"/login","/forgot-password","/check-email","/reset-password","/password-updated","/access-denied","/404","/500","/maintenance","/errors/"};
+    var isPublicPage = publicShellPath.Any(x=>path.StartsWith(x,StringComparison.OrdinalIgnoreCase));
 }
 <!DOCTYPE html>
 <html lang="en" data-bs-theme="light">
@@ -15,7 +16,7 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body class="mdms-shell">
-@if (!isLogin && User.Identity?.IsAuthenticated == true)
+@if (!isPublicPage && User.Identity?.IsAuthenticated == true)
 {
     <header class="app-header navbar navbar-expand border-bottom px-3">
         <button class="btn btn-outline-secondary d-lg-none me-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#mainSidebar" aria-label="Open navigation">☰</button>

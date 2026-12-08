@@ -13,6 +13,8 @@ public sealed record ApiResult<T>(T? Value, ApiProblem? Problem, HttpStatusCode 
 }
 public sealed record LoginApiResponse(string? AccessToken, string? Token, DateTimeOffset? ExpiresAt);
 public sealed record LoginApiRequest(string Email, string Password);
+public sealed record ForgotPasswordApiRequest(string Email);
+public sealed record ResetPasswordApiRequest(string Email,string Token,string NewPassword);
 
 public sealed class ApiBearerHandler(IHttpContextAccessor accessor) : DelegatingHandler
 {
@@ -20,9 +22,10 @@ public sealed class ApiBearerHandler(IHttpContextAccessor accessor) : Delegating
     {
         var context = accessor.HttpContext;
         var token = context?.User.FindFirst("mdms_access_token")?.Value;
-        if (!string.IsNullOrWhiteSpace(token)) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var authenticatedRequest=!string.IsNullOrWhiteSpace(token);
+        if (authenticatedRequest) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         var response = await base.SendAsync(request, cancellationToken);
-        if (response.StatusCode == HttpStatusCode.Unauthorized && context is not null) context.Items[ApiUnauthorizedRedirectMiddleware.ItemKey] = true;
+        if (response.StatusCode == HttpStatusCode.Unauthorized && authenticatedRequest && context is not null) context.Items[ApiUnauthorizedRedirectMiddleware.ItemKey] = true;
         return response;
     }
 }
@@ -75,7 +78,11 @@ public abstract class ApiClient(HttpClient client)
 }
 
 public sealed class AuthApiClient(HttpClient client) : ApiClient(client)
-{ public Task<ApiResult<LoginApiResponse>> LoginAsync(string email,string password,CancellationToken ct=default)=>PostAsync<LoginApiRequest,LoginApiResponse>("api/auth/login",new(email,password),ct); }
+{
+    public Task<ApiResult<LoginApiResponse>> LoginAsync(string email,string password,CancellationToken ct=default)=>PostAsync<LoginApiRequest,LoginApiResponse>("api/auth/login",new(email,password),ct);
+    public Task<ApiResult<JsonElement>> ForgotPasswordAsync(string email,CancellationToken ct=default)=>PostAsync<ForgotPasswordApiRequest,JsonElement>("api/auth/forgot-password",new(email),ct);
+    public Task<ApiResult<JsonElement>> ResetPasswordAsync(string email,string token,string newPassword,CancellationToken ct=default)=>PostAsync<ResetPasswordApiRequest,JsonElement>("api/auth/reset-password",new(email,token,newPassword),ct);
+}
 public sealed class ZonesApiClient(HttpClient c):ApiClient(c) { }
 public sealed class MetersApiClient(HttpClient c):ApiClient(c) { }
 public sealed class CustomersApiClient(HttpClient c):ApiClient(c) { }

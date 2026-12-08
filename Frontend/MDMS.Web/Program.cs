@@ -40,10 +40,12 @@ builder.Services.AddHttpClient<IMdmsApiClient, MdmsApiClient>(client => client.B
 builder.Services.AddScoped<MDMS.Web.ViewComponents.NotificationsViewComponent>();
 
 var app = builder.Build();
-if (!app.Environment.IsDevelopment()) { app.UseExceptionHandler("/Home/Error"); app.UseHsts(); }
+app.UseExceptionHandler("/500");
+if (!app.Environment.IsDevelopment()) app.UseHsts();
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
+app.UseStatusCodePagesWithReExecute("/errors/{0}");
 app.UseAuthentication();
 app.UseMiddleware<ApiUnauthorizedRedirectMiddleware>();
 app.UseAuthorization();

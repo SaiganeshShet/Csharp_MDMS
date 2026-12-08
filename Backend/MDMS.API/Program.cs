@@ -10,6 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails();
 builder.Services.AddControllers();
+builder.Services.AddScoped<MDMS.API.Services.PasswordResetEmailSender>();
 
 // Bind externalized configuration (supplied via dotnet user-secrets or environment variables).
 builder.Services.AddInfrastructure(builder.Configuration);
