@@ -41,6 +41,7 @@ public static class DependencyInjection
             .AddEntityFrameworkStores<MdmsDbContext>();
 
         services.AddScoped<IReadService, ReadService>();
+        services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IScopeService, ScopeService>();
         services.AddScoped<MDMS.Application.Abstractions.IWriteService, WriteService>();
         services.AddValidatorsFromAssemblyContaining<ZoneWriteValidator>();
