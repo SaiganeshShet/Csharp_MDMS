@@ -28,7 +28,7 @@ Only `appsettings.Example.json` files are committed. Supply secrets and environm
 
 Configure via `dotnet user-secrets --project Backend/MDMS.API`:
 
-- `ConnectionStrings:DefaultConnection` (e.g. `Host=localhost;Port=5432;Database=cs_mdms_db;Username=postgres;Password=...`)
+- `ConnectionStrings:DefaultConnection` (see Database setup below; keep the real password in user-secrets)
 - `Jwt:Issuer`, `Jwt:Audience`, `Jwt:Key`, `Jwt:ExpiryMinutes`
 - `Smtp:Host`, `Smtp:Port`, `Smtp:Username`, `Smtp:Password`, `Smtp:FromEmail`, `Smtp:FromName`, `Smtp:EnableSsl`
 - `Cors:AllowedOrigins:0`, `Cors:AllowedOrigins:1`, ... (e.g. `https://localhost:7002`, `http://localhost:5002`)
@@ -50,9 +50,23 @@ dotnet run --project Backend/MDMS.API
 dotnet run --project Frontend/MDMS.Web
 ```
 
-## Database Migrations
+## Database setup
 
-Ensure PostgreSQL is running on `localhost:5432` with database `cs_mdms_db` (or configured via `ConnectionStrings:DefaultConnection` in `user-secrets` / environment variables), then apply migrations with:
+Stop running apps before `dotnet build` or `dotnet ef` commands; Windows can lock the project DLLs while an app is running.
+
+Start PostgreSQL in its own Docker container:
+
+```powershell
+docker run -d --name mdms-postgres -e POSTGRES_PASSWORD=<your-password> -e POSTGRES_DB=cs_mdms_db -p 5433:5432 postgres:17
+```
+
+Store the connection string in API user-secrets (never commit a real password):
+
+```powershell
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=127.0.0.1;Port=5433;Database=cs_mdms_db;Username=postgres;Password=<your-password>" --project Backend/MDMS.API
+```
+
+Apply database migrations:
 
 ```powershell
 dotnet ef database update --project Backend/MDMS.Infrastructure --startup-project Backend/MDMS.API

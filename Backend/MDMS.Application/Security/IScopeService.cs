@@ -20,4 +20,5 @@ public interface IScopeService
     IQueryable<Alert> FilterAlerts(IQueryable<Alert> query, ScopeContext scope);
     IQueryable<ApplicationUser> FilterCustomers(IQueryable<ApplicationUser> query, ScopeContext scope);
     void EnsureZoneAccess(ScopeContext scope, Guid zoneId);
+    void EnsureCustomerAccess(ScopeContext scope, Guid customerId, Guid? customerZoneId);
 }

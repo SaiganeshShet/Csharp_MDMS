@@ -9,6 +9,7 @@ internal sealed class NotificationConfiguration : IEntityTypeConfiguration<Notif
     public void Configure(EntityTypeBuilder<Notification> builder)
     {
         builder.HasKey(n => n.Id);
+        builder.Property(n => n.RowVersion).IsRowVersion();
 
         builder.Property(n => n.Type)
             .IsRequired()

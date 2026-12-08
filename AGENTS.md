@@ -12,7 +12,7 @@ All tasks in this repository must strictly follow these rules.
   - `Backend/MDMS.Domain` — Domain entities, enums, and core domain abstractions
   - `Backend/MDMS.Application` — Application services, business logic, and DTOs
   - `Backend/MDMS.Infrastructure` — Persistence, EF Core `DbContext`, migrations, and Identity/data implementations
-- **Database:** PostgreSQL on `localhost:5432`, database name `cs_mdms_db` (via EF Core + Npgsql)
+- Database runs in Docker container mdms-postgres on localhost port 5433, database cs_mdms_db. Connection string comes from user-secrets, never committed. dotnet ef must work without a --connection flag.
 - **Auth:** ASP.NET Core Identity + JWT Bearer authentication
 - **Core Packages (latest stable `10.x`):**
   - `Microsoft.EntityFrameworkCore`

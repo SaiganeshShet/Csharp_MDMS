@@ -23,6 +23,7 @@ internal sealed class EnterpriseSettingsConfiguration : IEntityTypeConfiguration
             .HasMaxLength(10);
 
         builder.Property(s => s.UpdatedUtc)
-            .IsRequired();
+            .IsRequired()
+            .IsConcurrencyToken();
     }
 }

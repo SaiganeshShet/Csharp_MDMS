@@ -17,12 +17,13 @@ public sealed class ReadService(MdmsDbContext db, IScopeService scopes) : IReadS
         var page = Math.Max(1, q.Page); var size = Math.Clamp(q.PageSize, 1, 200);
         IQueryable<ReadRecordDto> rows = resource.ToLowerInvariant() switch
         {
-            "zones" or "map/zones" => scopes.FilterZones(db.Zones.AsNoTracking(), scope).Select(z => new ReadRecordDto(z.Id,"zone",z.Name){Status=z.Status.ToString(),Location=z.Location,Description=z.Description}),
-            "customers" or "users" => scopes.FilterCustomers(db.Users.AsNoTracking(), scope).Select(u => new ReadRecordDto(u.Id,"user",u.FullName){Status=u.Status.ToString(),ZoneId=u.ZoneId,Email=u.Email,Role=u.Role.ToString(),Children=u.OwnedMeters.Select(m=>new ReadRecordDto(m.Id,"meter",m.MeterNumber){Status=m.Status.ToString(),ZoneId=m.ZoneId,Number=m.MeterNumber,Value=m.LastReadingKwh}).ToList()}),
-            "meters" => scopes.FilterMeters(db.Meters.AsNoTracking(), scope).Select(m => new ReadRecordDto(m.Id,"meter",m.MeterNumber){Status=m.Status.ToString(),ZoneId=m.ZoneId,OwnerId=m.OwnerId,Number=m.MeterNumber,Value=m.LastReadingKwh}),
+            "zones" or "map/zones" => scopes.FilterZones(db.Zones.AsNoTracking(), scope).Select(z => new ReadRecordDto(z.Id,"zone",z.Name){Status=z.Status.ToString(),Location=z.Location,Description=z.Description,Version=z.RowVersion}),
+            "customers" => scopes.FilterCustomers(db.Users.AsNoTracking(), scope).Where(u=>u.Role==UserRole.EndUser).Select(u => new ReadRecordDto(u.Id,"user",u.FullName){Status=u.Status.ToString(),ZoneId=u.ZoneId,Email=u.Email,Role=u.Role.ToString(),Version=u.RowVersion,Children=u.OwnedMeters.Select(m=>new ReadRecordDto(m.Id,"meter",m.MeterNumber){Status=m.Status.ToString(),ZoneId=m.ZoneId,Number=m.MeterNumber,Value=m.LastReadingKwh,Version=m.RowVersion}).ToList()}),
+            "users" => (scope.IsEnterpriseAdmin?db.Users.AsNoTracking():db.Users.AsNoTracking().Where(u=>u.Id==scope.UserId)).Select(u=>new ReadRecordDto(u.Id,"user",u.FullName){Status=u.Status.ToString(),ZoneId=u.ZoneId,Email=u.Email,Role=u.Role.ToString(),Version=u.RowVersion}),
+            "meters" => scopes.FilterMeters(db.Meters.AsNoTracking(), scope).Select(m => new ReadRecordDto(m.Id,"meter",m.MeterNumber){Status=m.Status.ToString(),ZoneId=m.ZoneId,OwnerId=m.OwnerId,Number=m.MeterNumber,Value=m.LastReadingKwh,Version=m.RowVersion}),
             "bills" => scopes.FilterBills(db.Bills.AsNoTracking(), scope).Select(b => new ReadRecordDto(b.Id,"bill",b.Month){Status=b.Status.ToString(),ZoneId=b.Meter.ZoneId,OwnerId=b.CustomerId,Amount=b.Amount,Month=b.Month,Date=b.DueDate,Children=b.BillDays.OrderBy(d=>d.Date).Select(d=>new ReadRecordDto(d.Id,"bill-day",d.Date.ToString()){Amount=d.Cost,Date=d.Date,Value=d.Consumption}).ToList()}),
             "alerts" => scopes.FilterAlerts(db.Alerts.AsNoTracking(), scope).Select(a => new ReadRecordDto(a.Id,"alert",a.Type){Status=a.Status.ToString(),ZoneId=a.ZoneId,Severity=a.Severity.ToString(),Date=a.CreatedUtc,OwnerId=a.MeterId}),
-            "notifications" => db.Notifications.AsNoTracking().Where(n=>n.RecipientUserId==scope.UserId).Select(n=>new ReadRecordDto(n.Id,"notification",n.Type){IsRead=n.IsRead,Date=n.CreatedUtc,Description=n.Message}),
+            "notifications" => db.Notifications.AsNoTracking().Where(n=>n.RecipientUserId==scope.UserId).Select(n=>new ReadRecordDto(n.Id,"notification",n.Type){IsRead=n.IsRead,Date=n.CreatedUtc,Description=n.Message,Version=n.RowVersion}),
             "audit-logs" => db.AuditLogs.AsNoTracking().Where(a=>scope.IsEnterpriseAdmin || a.ActorUserId==scope.UserId).Select(a=>new ReadRecordDto(a.Id,"audit",a.Action){Status=a.Outcome,OwnerId=a.ActorUserId,Location=a.Resource,Date=a.TimestampUtc,Description=a.Metadata}),
             _ when resource.StartsWith("readings:",StringComparison.OrdinalIgnoreCase) => Readings(resource, scope),
             _ => throw new NotFoundException($"Unknown read resource '{resource}'.")
@@ -96,7 +97,8 @@ public sealed class ReadService(MdmsDbContext db, IScopeService scopes) : IReadS
             if(!scope.IsZoneAdmin) throw new ForbiddenException("Zone settings require ZoneAdmin.");
             return await db.ZoneSettings.AsNoTracking().Where(s=>scope.AllowedZoneIds.Contains(s.ZoneId)).Select(s=>new ReadRecordDto(s.Id,"zone-settings",s.Zone.Name){ZoneId=s.ZoneId,Date=s.UpdatedUtc,Description=$"High={s.HighConsumptionThresholdKwh}; Low={s.LowConsumptionThresholdKwh}"}).FirstOrDefaultAsync(ct);
         }
-        if(setting.Equals("profile",StringComparison.OrdinalIgnoreCase)) return await db.Users.AsNoTracking().Where(u=>u.Id==scope.UserId).Select(u=>new ReadRecordDto(u.Id,"profile",u.FullName){Status=u.Status.ToString(),ZoneId=u.ZoneId,Email=u.Email,Role=u.Role.ToString()}).FirstOrDefaultAsync(ct);
+        if(setting.Equals("profile",StringComparison.OrdinalIgnoreCase)) return await db.Users.AsNoTracking().Where(u=>u.Id==scope.UserId).Select(u=>new ReadRecordDto(u.Id,"profile",u.FullName){Status=u.Status.ToString(),ZoneId=u.ZoneId,Email=u.Email,Role=u.Role.ToString(),Version=u.RowVersion}).FirstOrDefaultAsync(ct);
+        if(setting.Equals("notification-preferences",StringComparison.OrdinalIgnoreCase)) return await db.UserNotificationPreferences.AsNoTracking().Where(p=>p.UserId==scope.UserId).Select(p=>new ReadRecordDto(p.Id,"notification-preferences","Notification preferences"){Description=$"Email={p.EmailEnabled}; SMS={p.SmsEnabled}",Version=p.RowVersion}).FirstOrDefaultAsync(ct);
         throw new NotFoundException("Unknown setting.");
     }
 
@@ -130,4 +132,5 @@ public sealed class ReadService(MdmsDbContext db, IScopeService scopes) : IReadS
             await db.Alerts.CountAsync(a=>a.ZoneId==zoneId&&a.Severity==AlertSeverity.Critical,ct));
     }
 }
+
 

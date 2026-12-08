@@ -25,6 +25,7 @@ public sealed record ReadRecordDto(Guid Id, string Kind, string Name)
     public bool? IsRead { get; init; }
     public string? Severity { get; init; }
     public IReadOnlyList<ReadRecordDto>? Children { get; init; }
+    public uint? Version { get; init; }
 }
 
 public sealed record DashboardDto(IReadOnlyDictionary<string, decimal> Stats,

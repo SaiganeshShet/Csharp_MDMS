@@ -9,6 +9,7 @@ internal sealed class UserNotificationPreferenceConfiguration : IEntityTypeConfi
     public void Configure(EntityTypeBuilder<UserNotificationPreference> builder)
     {
         builder.HasKey(p => p.Id);
+        builder.Property(p => p.RowVersion).IsRowVersion();
 
         builder.HasIndex(p => p.UserId)
             .IsUnique();

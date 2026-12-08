@@ -28,4 +28,5 @@ public sealed class ScopeService(IHttpContextAccessor accessor, MdmsDbContext db
     public IQueryable<Alert> FilterAlerts(IQueryable<Alert> q,ScopeContext s)=>s.IsEnterpriseAdmin?q:s.IsZoneAdmin?q.Where(a=>s.AllowedZoneIds.Contains(a.ZoneId)):q.Where(_=>false);
     public IQueryable<ApplicationUser> FilterCustomers(IQueryable<ApplicationUser> q,ScopeContext s)=>s.IsEnterpriseAdmin?q:s.IsZoneAdmin?q.Where(u=>u.ZoneId.HasValue&&s.AllowedZoneIds.Contains(u.ZoneId.Value)):q.Where(u=>u.Id==s.UserId);
     public void EnsureZoneAccess(ScopeContext s,Guid id){if(!s.IsEnterpriseAdmin&&(!s.IsZoneAdmin||!s.AllowedZoneIds.Contains(id)))throw new ForbiddenException("Zone access denied.");}
+    public void EnsureCustomerAccess(ScopeContext s,Guid customerId,Guid? zoneId){if(s.IsEnterpriseAdmin)return;if(s.IsZoneAdmin&&zoneId.HasValue&&s.AllowedZoneIds.Contains(zoneId.Value))return;if(s.IsEndUser&&s.UserId==customerId)return;throw new ForbiddenException("Customer access denied.");}
 }

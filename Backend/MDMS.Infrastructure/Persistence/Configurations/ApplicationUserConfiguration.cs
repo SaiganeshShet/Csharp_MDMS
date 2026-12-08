@@ -28,6 +28,8 @@ internal sealed class ApplicationUserConfiguration : IEntityTypeConfiguration<Ap
         builder.Property(u => u.CreatedUtc)
             .IsRequired();
 
+        builder.Property(u => u.RowVersion).IsRowVersion();
+
         builder.HasIndex(u => u.Email)
             .IsUnique();
 

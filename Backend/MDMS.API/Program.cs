@@ -2,13 +2,18 @@ using System.Text;
 using MDMS.API.Options;
 using MDMS.Infrastructure;
 using MDMS.Infrastructure.Persistence.Seed;
+using MDMS.API.Middleware;
+using MDMS.Domain.Enums;
+using MDMS.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddControllers();
 
 // Bind externalized configuration (supplied via dotnet user-secrets or environment variables).
@@ -104,6 +109,25 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseCors(DefaultCorsPolicy);
 app.UseAuthentication();
+app.Use(async (context,next) =>
+{
+    if(context.User.Identity?.IsAuthenticated==true)
+    {
+        var raw=context.User.FindFirst("sub")?.Value??context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if(Guid.TryParse(raw,out var id))
+        {
+            var db=context.RequestServices.GetRequiredService<MdmsDbContext>();
+            var active=await db.Users.AsNoTracking().AnyAsync(u=>u.Id==id&&u.Status==UserStatus.Active,context.RequestAborted);
+            if(!active)
+            {
+                context.Response.StatusCode=StatusCodes.Status403Forbidden;
+                await context.Response.WriteAsJsonAsync(new Microsoft.AspNetCore.Mvc.ProblemDetails{Status=403,Title="Forbidden",Detail="Account is deactivated."},context.RequestAborted);
+                return;
+            }
+        }
+    }
+    await next();
+});
 app.UseAuthorization();
 
 app.MapControllers();

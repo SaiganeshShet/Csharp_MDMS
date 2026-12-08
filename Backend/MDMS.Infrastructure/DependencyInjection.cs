@@ -3,6 +3,8 @@ using MDMS.Infrastructure.Persistence;
 using MDMS.Infrastructure.Queries;
 using MDMS.Application.Abstractions;
 using MDMS.Application.Security;
+using MDMS.Application.Validation;
+using FluentValidation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -29,12 +31,21 @@ public static class DependencyInjection
         services.AddIdentityCore<ApplicationUser>(options =>
             {
                 options.User.RequireUniqueEmail = true;
+                options.Password.RequiredLength = 8;
+                options.Password.RequireDigit = true;
+                options.Password.RequireLowercase = true;
+                options.Password.RequireUppercase = true;
+                options.Password.RequireNonAlphanumeric = true;
             })
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<MdmsDbContext>();
 
         services.AddScoped<IReadService, ReadService>();
         services.AddScoped<IScopeService, ScopeService>();
+        services.AddScoped<MDMS.Application.Abstractions.IWriteService, WriteService>();
+        services.AddValidatorsFromAssemblyContaining<ZoneWriteValidator>();
+        services.AddScoped<MDMS.Application.Abstractions.IAccountSetupNotifier, AccountSetupNotifier>();
+        services.AddHttpContextAccessor();
 
         return services;
     }

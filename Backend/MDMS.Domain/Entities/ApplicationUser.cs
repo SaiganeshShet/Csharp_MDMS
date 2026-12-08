@@ -14,6 +14,7 @@ public class ApplicationUser : IdentityUser<Guid>
     public Guid? ZoneId { get; set; }
     public UserStatus Status { get; set; } = UserStatus.Active;
     public DateTime CreatedUtc { get; set; }
+    public uint RowVersion { get; set; }
 
     public Zone? Zone { get; set; }
     public ICollection<Zone> AdministeredZones { get; set; } = new List<Zone>();
