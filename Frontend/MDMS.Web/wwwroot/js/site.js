@@ -154,6 +154,8 @@
     });
 
     document.querySelectorAll("form:not([data-no-submit-lock])").forEach(form => form.addEventListener("submit", event => {
+        const validator = window.jQuery && window.jQuery(form).data("validator");
+        if (validator && !window.jQuery(form).valid()) return;
         if (!form.checkValidity()) return;
         if (form.matches("[data-confirm]") && form.dataset.confirmed !== "true") return;
         if (form.dataset.submitting === "true") { event.preventDefault(); return; }

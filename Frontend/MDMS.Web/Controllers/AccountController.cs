@@ -8,13 +8,12 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace MDMS.Web.Controllers;
 
-[Route("")]
 public sealed class AccountController(AuthApiClient auth) : Controller
 {
-    [AllowAnonymous, HttpGet("login")]
+    [AllowAnonymous, HttpGet("/login")]
     public IActionResult Login(string? returnUrl=null) => User.Identity?.IsAuthenticated==true ? RedirectToAction("Index","Home") : View(new LoginViewModel(returnUrl));
 
-    [AllowAnonymous, HttpPost("login"), ValidateAntiForgeryToken]
+    [AllowAnonymous, HttpPost("/login"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(LoginViewModel model,CancellationToken ct)
     {
         if(!ModelState.IsValid)return View(model);
@@ -35,10 +34,10 @@ public sealed class AccountController(AuthApiClient auth) : Controller
         return Url.IsLocalUrl(model.ReturnUrl)?Redirect(model.ReturnUrl!):RedirectToAction("Index","Home");
     }
 
-    [Authorize, HttpPost("logout"), ValidateAntiForgeryToken]
+    [Authorize, HttpPost("/logout"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout(){await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);return RedirectToAction(nameof(Login));}
 
-    [AllowAnonymous, HttpGet("access-denied")]
+    [AllowAnonymous, HttpGet("/access-denied")]
     public IActionResult AccessDenied()=>View();
 
     private static List<Claim> ClaimsFromJwt(string token)
