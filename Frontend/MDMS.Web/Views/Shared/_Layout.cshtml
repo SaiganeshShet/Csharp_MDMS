@@ -1,50 +1,63 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+@using MDMS.Web.Navigation
+@{
+    var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? User.FindFirst("role")?.Value;
+    var menu = RoleMenuConfig.ForRole(role);
+    var path = Context.Request.Path.Value ?? "/";
+    var isLogin = path.StartsWith("/login", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/access-denied", StringComparison.OrdinalIgnoreCase);
+}
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - MDMS.Web</title>
-    <script type="importmap"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - MDMS</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/MDMS.Web.styles.css" asp-append-version="true" />
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">MDMS.Web</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                    </ul>
-                </div>
+<body class="mdms-shell">
+@if (!isLogin && User.Identity?.IsAuthenticated == true)
+{
+    <header class="app-header navbar navbar-expand border-bottom px-3">
+        <button class="btn btn-outline-secondary d-lg-none me-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#mainSidebar" aria-label="Open navigation">☰</button>
+        <a class="navbar-brand fw-bold me-auto" asp-controller="Home" asp-action="Index"><span class="brand-mark">M</span> MDMS</a>
+        <div class="d-flex align-items-center gap-2">
+            <button class="btn btn-sm btn-outline-secondary" id="themeToggle" type="button" aria-label="Switch color theme">◐ <span class="d-none d-sm-inline">Theme</span></button>
+            <label class="visually-hidden" for="languageSelect">Layout language</label>
+            <select id="languageSelect" class="form-select form-select-sm language-select" aria-label="Layout language"><option value="en">EN</option><option value="hi">हिंदी</option><option value="mr">मराठी</option></select>
+            <div class="dropdown" id="notificationMenu">@await Component.InvokeAsync("Notifications")</div>
+            <div class="dropdown">
+                <button class="btn btn-sm profile-button dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><span class="avatar">@(User.Identity?.Name?.FirstOrDefault().ToString().ToUpperInvariant() ?? "U")</span><span class="d-none d-md-inline">@User.Identity?.Name</span></button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" href="/Profile">Profile</a></li><li><a class="dropdown-item" href="/Settings">Settings</a></li>
+                    <li><hr class="dropdown-divider" /></li><li><form asp-controller="Account" asp-action="Logout" method="post"><button class="dropdown-item" type="submit">Logout</button></form></li>
+                </ul>
             </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
-
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - MDMS.Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
         </div>
-    </footer>
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-    @await RenderSectionAsync("Scripts", required: false)
+    </header>
+    <div class="app-frame">
+        <aside class="offcanvas-lg offcanvas-start app-sidebar" tabindex="-1" id="mainSidebar" aria-label="Main navigation">
+            <div class="offcanvas-header d-lg-none"><span class="fw-bold">MDMS</span><button class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#mainSidebar" aria-label="Close"></button></div>
+            <div class="sidebar-caption">WORKSPACE</div>
+            <nav class="nav flex-column">
+            @foreach (var item in menu)
+            {
+                var active = path.Equals(item.Href, StringComparison.OrdinalIgnoreCase) || (item.Href != "/Home/Index" && path.StartsWith(item.Href, StringComparison.OrdinalIgnoreCase));
+                <a class="nav-link @(active ? "active" : "")" href="@item.Href" aria-current="@(active ? "page" : null)"><span class="menu-icon">@item.Icon</span>@item.Label</a>
+            }
+            </nav>
+            <div class="sidebar-role">@role</div>
+        </aside>
+        <main class="app-content"><div class="content-inner">@RenderBody()</div></main>
+    </div>
+}
+else
+{
+    <main class="auth-content">@RenderBody()</main>
+}
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/lib/chart.js/chart.umd.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
