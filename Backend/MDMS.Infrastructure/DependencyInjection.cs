@@ -45,6 +45,7 @@ public static class DependencyInjection
         services.AddScoped<MDMS.Application.Abstractions.IWriteService, WriteService>();
         services.AddValidatorsFromAssemblyContaining<ZoneWriteValidator>();
         services.AddScoped<MDMS.Application.Abstractions.IAccountSetupNotifier, AccountSetupNotifier>();
+        services.AddScoped<IImportExportService, ImportExportService>();
         services.AddHttpContextAccessor();
 
         return services;

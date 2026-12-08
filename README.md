@@ -92,3 +92,11 @@ In `Development` mode, `Backend/MDMS.API` automatically runs an idempotent, dete
 - **Customers (`EndUser`):** `customer1@mdms.test` through `customer48@mdms.test` (12 per zone; `customer1@mdms.test` owns 3 meters with full daily readings across all 12 months plus 24-hour interval readings)
 
 
+
+## CSV imports and exports
+
+Meter and customer exports are available at `GET /api/exports/meters` and `GET /api/exports/customers`; they accept the same list filters and enforce the caller's data scope. Text cells beginning with `=`, `+`, `-`, or `@` are prefixed with an apostrophe in exported CSV files to prevent spreadsheet formula execution.
+
+Upload customer CSV files to `POST /api/imports/customers` with `FullName,Email` and optional `Phone,ZoneId` columns. EnterpriseAdmin imports must provide `ZoneId`; ZoneAdmin imports are assigned to the administrator's own zone. Meter CSV files use `MeterNumber,OwnerEmail,ZoneId,InstalledDate,TariffCategory,Address`; ZoneAdmin imports may omit `ZoneId`, but any supplied zone must be their own.
+
+Upload requests create a preview job with row-level validation results. Confirm it with `POST /api/imports/{jobId}/confirm`. Confirmation is all-or-nothing: if any row is invalid, or a referenced record changes after preview, no rows are committed. Download row errors from `GET /api/imports/{jobId}/errors.csv`. Bulk deactivation endpoints return an outcome for each submitted record.
