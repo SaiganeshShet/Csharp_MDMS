@@ -1,0 +1,2 @@
+@model MDMS.Web.Models.Components.StatCardModel
+<article class="stat-card card border-0 h-100"><div class="card-body"><div class="d-flex justify-content-between align-items-start"><span class="stat-label">@Model.Label</span><span class="stat-icon tone-@Model.Tone">@(Model.Icon ?? "•")</span></div><div class="stat-value">@Model.Value</div>@if(!string.IsNullOrWhiteSpace(Model.Change)){<div class="stat-change">@Model.Change</div>}</div></article>

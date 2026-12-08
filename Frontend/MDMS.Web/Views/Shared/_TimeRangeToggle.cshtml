@@ -1,0 +1,4 @@
+@model string
+<div class="btn-group btn-group-sm time-range-toggle" role="group" aria-label="Chart time range" data-time-range>
+    @foreach(var period in new[]{("day","Day"),("week","Week"),("month","Month"),("year","Year")}){<button type="button" class="btn btn-outline-secondary @(Model.Equals(period.Item1,StringComparison.OrdinalIgnoreCase)?"active":"")" data-period="@period.Item1" aria-pressed="@(Model.Equals(period.Item1,StringComparison.OrdinalIgnoreCase)?"true":"false")">@period.Item2</button>}
+</div>

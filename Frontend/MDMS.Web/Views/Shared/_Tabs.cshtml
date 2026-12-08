@@ -1,0 +1,2 @@
+@model MDMS.Web.Models.Components.TabsModel
+<nav class="component-tabs" aria-label="@Model.AriaLabel"><div class="nav nav-tabs" role="tablist">@foreach(var item in Model.Items){<a class="nav-link @(item.Active?"active":"")" href="@item.Href" role="tab" aria-selected="@(item.Active?"true":"false")">@item.Label @if(item.Count.HasValue){<span class="badge text-bg-secondary ms-1">@item.Count</span>}</a>}</div></nav>

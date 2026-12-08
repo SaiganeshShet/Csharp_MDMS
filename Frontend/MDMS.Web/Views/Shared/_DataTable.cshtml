@@ -1,0 +1,23 @@
+@model MDMS.Web.Models.Components.DataTableModel
+@{ var skeleton=new MDMS.Web.Models.Components.SkeletonModel(4,"1.2rem");var emptyState=new MDMS.Web.Models.Components.EmptyStateModel(Model.EmptyTitle??"No records found",Model.EmptyMessage??"Try changing your search or filters.");var pagination=new MDMS.Web.Models.Components.PaginationModel(Model.Page,Model.PageSize,Model.TotalCount);var confirm=new MDMS.Web.Models.Components.ConfirmDialogModel(); }
+<section class="data-table card border-0" data-data-table="@Model.Id" data-page-size="@Model.PageSize">
+    <form class="d-none" data-antiforgery-token>@Html.AntiForgeryToken()</form>
+    <form class="data-table-toolbar" method="get" action="@Context.Request.Path" data-table-search data-no-submit-lock>
+        @foreach(var pair in Context.Request.Query){if(!new[]{"search","page","pageSize","sort","sortDir"}.Contains(pair.Key,StringComparer.OrdinalIgnoreCase)){foreach(var value in pair.Value){<input type="hidden" name="@pair.Key" value="@value" />}}}
+        <div class="input-group table-search"><span class="input-group-text">⌕</span><input class="form-control" type="search" name="search" value="@Model.Search" placeholder="Search" aria-label="Search table" /><input type="hidden" name="page" value="1" /><input type="hidden" name="pageSize" value="@Model.PageSize" /><input type="hidden" name="sort" value="@Model.Sort" /><input type="hidden" name="sortDir" value="@Model.SortDir" /><button class="btn btn-outline-secondary" type="submit">Search</button></div>
+        @if(Model.Selectable){<button type="button" class="btn btn-outline-primary ms-auto" data-bulk-action data-url="@Model.BulkActionUrl" disabled>@(Model.BulkActionLabel??"Apply to selected") <span data-selected-count>0</span></button>}
+    </form>
+    <div class="table-responsive position-relative">
+        <div class="table-loading d-none" data-table-loading aria-hidden="true"><partial name="_Skeleton" model="skeleton" /></div>
+        <table class="table align-middle mb-0"><thead><tr>
+            @if(Model.Selectable){<th scope="col" class="select-col"><input type="checkbox" class="form-check-input" data-select-all aria-label="Select all rows" /></th>}
+            @foreach(var column in Model.Columns){var next=string.Equals(Model.Sort,column.Key,StringComparison.OrdinalIgnoreCase)&&Model.SortDir.Equals("asc",StringComparison.OrdinalIgnoreCase)?"desc":"asc";<th scope="col">@if(column.Sortable){<button type="button" class="table-sort" data-table-sort="@column.Key" data-sort-dir="@next">@column.Label <span aria-hidden="true">@(Model.Sort==column.Key?(Model.SortDir=="asc"?"↑":"↓"):"↕")</span></button>}else{@column.Label}</th>}
+            @if(Model.Rows.Any(x=>x.Actions?.Count>0)){<th scope="col">Actions</th>}
+        </tr></thead><tbody>
+        @if(Model.Rows.Count==0){<tr><td colspan="@(Model.Columns.Count+(Model.Selectable?1:0)+1)"><partial name="_EmptyState" model="emptyState" /></td></tr>}
+        else{foreach(var row in Model.Rows){<tr data-row-id="@row.Id">@if(Model.Selectable){<td><input type="checkbox" class="form-check-input" data-row-select value="@row.Id" aria-label="Select row" /></td>}@foreach(var column in Model.Columns){<td>@(row.Cells.TryGetValue(column.Key,out var value)?value:"")</td>}@if(row.Actions?.Count>0){<td class="text-nowrap">@foreach(var action in row.Actions){<a class="btn btn-sm btn-@action.Style me-1" href="@action.Url" data-confirm="@(action.Confirm?"true":null)" data-confirm-message="@action.ConfirmMessage">@action.Label</a>}</td>}</tr>}}
+        </tbody></table>
+    </div>
+    <div class="table-footer"><span class="small text-secondary">@Model.TotalCount records</span><partial name="_Pagination" model="pagination" /></div>
+    <partial name="_ConfirmDialog" model="confirm" />
+</section>

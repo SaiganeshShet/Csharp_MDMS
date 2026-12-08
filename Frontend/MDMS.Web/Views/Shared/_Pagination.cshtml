@@ -1,0 +1,3 @@
+@model MDMS.Web.Models.Components.PaginationModel
+@{var pages=Math.Max(1,(int)Math.Ceiling(Model.TotalCount/(double)Math.Max(1,Model.PageSize)));var current=Math.Clamp(Model.Page,1,pages);}
+<nav aria-label="Table pages"><ul class="pagination pagination-sm mb-0"><li class="page-item @(current<=1?"disabled":"")"><button class="page-link" type="button" data-table-page="@(current-1)" aria-label="Previous page">‹</button></li><li class="page-item disabled"><span class="page-link">@current / @pages</span></li><li class="page-item @(current>=pages?"disabled":"")"><button class="page-link" type="button" data-table-page="@(current+1)" aria-label="Next page">›</button></li></ul></nav>

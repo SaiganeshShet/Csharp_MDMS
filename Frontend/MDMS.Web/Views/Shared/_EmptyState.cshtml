@@ -1,0 +1,2 @@
+@model MDMS.Web.Models.Components.EmptyStateModel
+<div class="empty-state text-center"><div class="empty-state-icon" aria-hidden="true">@Model.Icon</div><h3 class="h6">@Model.Title</h3><p class="text-secondary small">@Model.Message</p>@if(!string.IsNullOrWhiteSpace(Model.ActionUrl)){<a class="btn btn-sm btn-primary" href="@Model.ActionUrl">@Model.ActionLabel</a>}</div>

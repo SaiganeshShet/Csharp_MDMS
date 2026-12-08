@@ -80,7 +80,16 @@ public sealed class ZonesApiClient(HttpClient c):ApiClient(c) { }
 public sealed class MetersApiClient(HttpClient c):ApiClient(c) { }
 public sealed class CustomersApiClient(HttpClient c):ApiClient(c) { }
 public sealed class BillsApiClient(HttpClient c):ApiClient(c) { }
-public sealed class ConsumptionApiClient(HttpClient c):ApiClient(c) { }
+public sealed class ConsumptionApiClient(HttpClient c):ApiClient(c)
+{
+    public Task<ApiResult<JsonElement>> GetSeriesAsync(string period,DateTime? from=null,DateTime? to=null,CancellationToken ct=default)
+    {
+        var query=$"?period={Uri.EscapeDataString(period)}";
+        if(from.HasValue)query+=$"&from={Uri.EscapeDataString(from.Value.ToUniversalTime().ToString("O"))}";
+        if(to.HasValue)query+=$"&to={Uri.EscapeDataString(to.Value.ToUniversalTime().ToString("O"))}";
+        return GetAsync<JsonElement>("api/consumption"+query,ct);
+    }
+}
 public sealed class AlertsApiClient(HttpClient c):ApiClient(c) { }
 public sealed class NotificationsApiClient(HttpClient c):ApiClient(c)
 {
