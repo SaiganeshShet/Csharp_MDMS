@@ -17,7 +17,8 @@ internal sealed class ZoneSettingsConfiguration : IEntityTypeConfiguration<ZoneS
             .HasPrecision(18, 4);
 
         builder.Property(s => s.UpdatedUtc)
-            .IsRequired();
+            .IsRequired()
+            .IsConcurrencyToken();
 
         builder.HasIndex(s => s.ZoneId)
             .IsUnique();

@@ -9,6 +9,7 @@ public class UserNotificationPreference
     public Guid UserId { get; set; }
     public bool EmailEnabled { get; set; } = true;
     public bool SmsEnabled { get; set; }
+    public uint RowVersion { get; set; }
 
     public ApplicationUser User { get; set; } = null!;
 }

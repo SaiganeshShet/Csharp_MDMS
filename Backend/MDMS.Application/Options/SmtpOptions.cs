@@ -1,4 +1,4 @@
-namespace MDMS.API.Options;
+namespace MDMS.Application.Options;
 
 /// <summary>
 /// Configuration options for outbound SMTP email delivery.
@@ -12,6 +12,6 @@ public sealed class SmtpOptions
     public string Username { get; set; } = string.Empty;
     public string Password { get; set; } = string.Empty;
     public string FromEmail { get; set; } = string.Empty;
-    public string FromName { get; set; } = string.Empty;
-    public bool EnableSsl { get; set; } = true;
+    public string FromName { get; set; } = "MDMS";
+    public bool EnableSsl { get; set; }
 }

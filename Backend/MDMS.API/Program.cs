@@ -1,9 +1,21 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Text;
-using MDMS.API.Options;
+using MDMS.API.Middleware;
+using MDMS.API.Services;
+using MDMS.Application;
+using MDMS.Application.Abstractions;
+using MDMS.Application.Options;
+using MDMS.Application.Security;
+using MDMS.Domain.Enums;
 using MDMS.Infrastructure;
 using MDMS.Infrastructure.Persistence.Seed;
+using MDMS.API.Middleware;
+using MDMS.Domain.Enums;
+using MDMS.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
+using MDMS.Domain.Enums;
+using MDMS.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
@@ -11,43 +23,74 @@ using Microsoft.OpenApi;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddControllers();
-builder.Services.AddScoped<MDMS.API.Services.PasswordResetEmailSender>();
-builder.Services.AddSingleton<MDMS.API.Services.BillPdfRenderer>();
-builder.Services.AddSingleton<MDMS.API.Services.ZoneReportPdfRenderer>();
-builder.Services.AddSingleton<MDMS.API.Services.EnterprisePdfRenderer>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, CurrentUserService>();
 
-// Bind externalized configuration (supplied via dotnet user-secrets or environment variables).
+builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+
 builder.Services.AddOptions<JwtOptions>()
     .BindConfiguration(JwtOptions.SectionName);
 builder.Services.AddOptions<SmtpOptions>()
     .BindConfiguration(SmtpOptions.SectionName);
 builder.Services.AddOptions<CorsOptions>()
     .BindConfiguration(CorsOptions.SectionName);
+builder.Services.AddOptions<FrontendOptions>()
+    .BindConfiguration(FrontendOptions.SectionName);
 
 var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
+if (string.IsNullOrWhiteSpace(jwtOptions.Key) ||
+    Encoding.UTF8.GetByteCount(jwtOptions.Key) < JwtOptions.MinimumKeyBytes)
+{
+    throw new InvalidOperationException(
+        $"Jwt:Key is missing or shorter than {JwtOptions.MinimumKeyBytes} bytes. Supply a strong signing key via user-secrets or environment variables.");
+}
+
+if (string.IsNullOrWhiteSpace(jwtOptions.Issuer) || string.IsNullOrWhiteSpace(jwtOptions.Audience))
+{
+    throw new InvalidOperationException(
+        "Jwt:Issuer and Jwt:Audience must be configured via user-secrets or environment variables.");
+}
+
 var corsOptions = builder.Configuration.GetSection(CorsOptions.SectionName).Get<CorsOptions>() ?? new CorsOptions();
 
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+builder.Services.AddAuthentication(options =>
+    {
+        options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+        options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+        options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
+    })
     .AddJwtBearer(options =>
     {
+        options.MapInboundClaims = false;
         options.TokenValidationParameters = new TokenValidationParameters
         {
-            ValidateIssuer = !string.IsNullOrWhiteSpace(jwtOptions.Issuer),
+            ValidateIssuer = true,
             ValidIssuer = jwtOptions.Issuer,
-            ValidateAudience = !string.IsNullOrWhiteSpace(jwtOptions.Audience),
+            ValidateAudience = true,
             ValidAudience = jwtOptions.Audience,
             ValidateLifetime = true,
-            ValidateIssuerSigningKey = !string.IsNullOrWhiteSpace(jwtOptions.Key),
-            IssuerSigningKey = string.IsNullOrWhiteSpace(jwtOptions.Key)
-                ? null
-                : new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Key)),
-            ClockSkew = TimeSpan.Zero
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Key)),
+            ClockSkew = TimeSpan.Zero,
+            NameClaimType = JwtRegisteredClaimNames.Sub,
+            RoleClaimType = "role"
         };
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(AuthorizationPolicies.EnterpriseAdminOnly, policy =>
+        policy.RequireRole(nameof(UserRole.EnterpriseAdmin)));
+    options.AddPolicy(AuthorizationPolicies.ZoneAdminOnly, policy =>
+        policy.RequireRole(nameof(UserRole.ZoneAdmin)));
+    options.AddPolicy(AuthorizationPolicies.EndUserOnly, policy =>
+        policy.RequireRole(nameof(UserRole.EndUser)));
+    options.AddPolicy(AuthorizationPolicies.ZoneOrEnterprise, policy =>
+        policy.RequireRole(nameof(UserRole.ZoneAdmin), nameof(UserRole.EnterpriseAdmin)));
+});
 
 const string DefaultCorsPolicy = "DefaultCorsPolicy";
 builder.Services.AddCors(options =>
@@ -110,18 +153,30 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseCors(DefaultCorsPolicy);
 app.UseAuthentication();
-app.Use(async (context,next)=>
+// JWTs remain cryptographically valid until expiry, so check account status on
+// every authenticated request to revoke access immediately after deactivation.
+app.Use(async (context, next) =>
 {
-    if(context.User.Identity?.IsAuthenticated==true)
+    if (context.User.Identity?.IsAuthenticated == true)
     {
-        var raw=context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value??context.User.FindFirst("sub")?.Value;
-        if(!Guid.TryParse(raw,out var userId)||!await context.RequestServices.GetRequiredService<MDMS.Infrastructure.Persistence.MdmsDbContext>().Users.AsNoTracking().AnyAsync(u=>u.Id==userId&&u.Status==MDMS.Domain.Enums.UserStatus.Active,context.RequestAborted))
+        var idValue = context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? context.User.FindFirstValue("sub");
+        if (!Guid.TryParse(idValue, out var userId))
         {
-            context.Response.StatusCode=StatusCodes.Status403Forbidden;
-            await context.Response.WriteAsJsonAsync(new ProblemDetails{Status=403,Title="Forbidden",Detail="The account is unavailable."},context.RequestAborted);
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return;
+        }
+
+        var db = context.RequestServices.GetRequiredService<MdmsDbContext>();
+        var active = await db.Users.AsNoTracking()
+            .AnyAsync(user => user.Id == userId && user.Status == UserStatus.Active, context.RequestAborted);
+        if (!active)
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return;
         }
     }
+
     await next();
 });
 app.UseAuthorization();
@@ -129,3 +184,5 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }

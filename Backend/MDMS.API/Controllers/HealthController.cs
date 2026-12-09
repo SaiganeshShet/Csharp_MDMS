@@ -4,15 +4,16 @@ using Microsoft.AspNetCore.Mvc;
 namespace MDMS.API.Controllers;
 
 /// <summary>
-/// Basic API health endpoint for smoke testing and Swagger verification.
+/// Authenticated API health endpoint.
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public sealed class HealthController : ControllerBase
 {
     [HttpGet]
-    [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     public ActionResult<object> Get()
     {
         return Ok(new

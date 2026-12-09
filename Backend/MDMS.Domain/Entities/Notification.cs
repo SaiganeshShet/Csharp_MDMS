@@ -12,6 +12,7 @@ public class Notification
     public bool IsRead { get; set; }
     public DateTime CreatedUtc { get; set; }
     public string? RelatedResource { get; set; }
+    public uint RowVersion { get; set; }
 
     public ApplicationUser RecipientUser { get; set; } = null!;
 }
