@@ -18,7 +18,7 @@ public sealed class EndUserController(IEndUserService service):ControllerBase
 
     [HttpGet("bills/{id:guid}")]
     public async Task<ActionResult<BillDetailsDto>> Bill(Guid id,CancellationToken ct)
-    {var bill=await service.BillAsync(id,ct);return bill is null?NotFound(new ProblemDetails{Status=404,Title="Bill not found"}):Ok(bill);}
+        =>Ok(await service.BillAsync(id,ct));
 
     [HttpGet("meter-data")]
     public async Task<ActionResult<MeterDataDto>> MeterData([FromQuery]DateTime? from=null,[FromQuery]DateTime? to=null,[FromQuery]string period="week",CancellationToken ct=default)

@@ -1,6 +1,5 @@
 using FluentValidation;
 using MDMS.Application.Abstractions;
-using MDMS.Application.Security;
 using MDMS.Application.Validation;
 using MDMS.Domain.Entities;
 using MDMS.Infrastructure.Email;
@@ -50,11 +49,8 @@ public static class DependencyInjection
         services.AddScoped<IUserScopeLookup, UserScopeLookup>();
         services.AddScoped<IAuthService, AuthService>();
 
-        services.AddScoped<ISecurityResourceService,SecurityResourceService>();
-
         services.AddScoped<IReadService, ReadService>();
         services.AddScoped<IReportService, ReportService>();
-        services.AddScoped<IScopeService, MDMS.Application.Security.ScopeService>();
         services.AddScoped<MDMS.Application.Abstractions.IWriteService, WriteService>();
         services.AddValidatorsFromAssemblyContaining<ZoneWriteValidator>();
         services.AddScoped<MDMS.Application.Abstractions.IAccountSetupNotifier, AccountSetupNotifier>();

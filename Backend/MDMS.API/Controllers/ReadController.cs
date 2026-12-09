@@ -1,5 +1,7 @@
 using MDMS.Application.Abstractions;
 using MDMS.Application.DTOs.Reads;
+using MDMS.Application.Exceptions;
+using MDMS.Application.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -8,7 +10,7 @@ namespace MDMS.API.Controllers;
 [ApiController]
 [Authorize]
 [Route("api")]
-public sealed class ReadController(IReadService reads) : ControllerBase
+public sealed class ReadController(IReadService reads, IScopeService scopes) : ControllerBase
 {
     [HttpGet("{resource}")]
     public Task<PagedResult<ReadRecordDto>> List(string resource, [FromQuery] ReadQuery query, CancellationToken ct) =>
@@ -17,6 +19,13 @@ public sealed class ReadController(IReadService reads) : ControllerBase
     [HttpGet("{resource}/{id:guid}")]
     public async Task<ActionResult<ReadRecordDto>> Get(string resource, Guid id, CancellationToken ct)
     {
+        if (resource.Equals("zones", StringComparison.OrdinalIgnoreCase))
+        {
+            var scope = await scopes.GetScopeAsync(ct);
+            if (!scope.IsZoneAdmin && !scope.IsEnterpriseAdmin)
+                throw new ForbiddenException("Zone details require ZoneAdmin or EnterpriseAdmin.");
+        }
+
         var result = await reads.GetAsync(resource, id, ct);
         return result is null ? NotFound() : Ok(result);
     }

@@ -6,7 +6,7 @@ public interface IEndUserService
 {
     Task<UserDashboardDto> DashboardAsync(CancellationToken ct);
     Task<PagedResult<BillListItemDto>> BillsAsync(int page,int pageSize,string? status,CancellationToken ct);
-    Task<BillDetailsDto?> BillAsync(Guid id,CancellationToken ct);
+    Task<BillDetailsDto> BillAsync(Guid id,CancellationToken ct);
     Task<MeterDataDto> MeterDataAsync(DateTime fromUtc,DateTime toUtc,string period,CancellationToken ct);
     Task<ConsumptionSeriesDto> ConsumptionAsync(string period,DateTime? fromUtc,DateTime? toUtc,CancellationToken ct);
     Task<IReadOnlyList<UserAlertDto>> AlertsAsync(string? filter,CancellationToken ct);

@@ -7,8 +7,8 @@ namespace MDMS.API.Controllers;
 /// Authenticated API health endpoint.
 /// </summary>
 [ApiController]
-[Route("api/[controller]")]
 [Authorize]
+[Route("api/[controller]")]
 public sealed class HealthController : ControllerBase
 {
     [HttpGet]

@@ -32,12 +32,3 @@ public sealed class ReportsController(IReportService reports) : ControllerBase
     { var file=await reports.ExportAuditLogsAsync(new AuditExportFilter(from,to,userId,action,resource,status,format),ct);return File(file.Content,file.ContentType,file.FileName); }
 }
 
-[ApiController]
-[Authorize]
-[Route("api/bills")]
-public sealed class BillReportsController(IReportService reports) : ControllerBase
-{
-    [HttpGet("{id:guid}/pdf")]
-    public async Task<IActionResult> Pdf(Guid id,CancellationToken ct)
-    { var file=await reports.BillPdfAsync(id,ct);return File(file.Content,file.ContentType,file.FileName); }
-}

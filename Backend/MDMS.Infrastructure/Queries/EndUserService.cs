@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Security.Claims;
 using MDMS.Application.Abstractions;
 using MDMS.Application.DTOs;
+using MDMS.Application.Exceptions;
+using MDMS.Application.Security;
 using MDMS.Domain.Entities;
 using MDMS.Domain.Enums;
 using MDMS.Infrastructure.Persistence;
@@ -11,7 +13,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MDMS.Infrastructure.Queries;
 
-public sealed class EndUserService(MdmsDbContext db,IHttpContextAccessor accessor,UserManager<ApplicationUser> users):IEndUserService
+public sealed class EndUserService(MdmsDbContext db,IHttpContextAccessor accessor,UserManager<ApplicationUser> users,IScopeService scopes):IEndUserService
 {
     private Guid UserId
     {
@@ -52,11 +54,14 @@ public sealed class EndUserService(MdmsDbContext db,IHttpContextAccessor accesso
         return new PagedResult<BillListItemDto>(items,page,pageSize,count);
     }
 
-    public async Task<BillDetailsDto?> BillAsync(Guid id,CancellationToken ct)
+    public async Task<BillDetailsDto> BillAsync(Guid id,CancellationToken ct)
     {
-        var userId=UserId;
-        return await db.Bills.AsNoTracking().Where(b=>b.Id==id&&b.CustomerId==userId).Select(b=>new BillDetailsDto(b.Id,b.Month,b.Amount,b.DueDate,b.Status.ToString(),b.PaidOn,
-            b.Meter.MeterNumber,b.Meter.Zone.Name,b.BillDays.OrderBy(d=>d.Date).Select(d=>new BillDayDto(d.Date,d.Reading,d.Consumption,d.Cost)).ToArray())).SingleOrDefaultAsync(ct);
+        var scope=await scopes.GetScopeAsync(ct);
+        var bill=await scopes.FilterBills(db.Bills.AsNoTracking(),scope).Include(b=>b.Meter).ThenInclude(m=>m.Zone).Include(b=>b.BillDays)
+            .SingleOrDefaultAsync(b=>b.Id==id,ct)
+            ??throw new NotFoundException("Bill was not found in your authorized scope.");
+        return new BillDetailsDto(bill.Id,bill.Month,bill.Amount,bill.DueDate,bill.Status.ToString(),bill.PaidOn,bill.Meter.MeterNumber,bill.Meter.Zone.Name,
+            bill.BillDays.OrderBy(d=>d.Date).Select(d=>new BillDayDto(d.Date,d.Reading,d.Consumption,d.Cost)).ToArray());
     }
 
     public async Task<MeterDataDto> MeterDataAsync(DateTime fromUtc,DateTime toUtc,string period,CancellationToken ct)

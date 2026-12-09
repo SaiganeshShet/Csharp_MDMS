@@ -18,10 +18,10 @@ public sealed class ReadService(MdmsDbContext db, IScopeService scopes) : IReadS
         IQueryable<ReadRecordDto> rows = resource.ToLowerInvariant() switch
         {
             "zones" or "map/zones" => scopes.FilterZones(db.Zones.AsNoTracking(), scope).Select(z => new ReadRecordDto(z.Id,"zone",z.Name){Status=z.Status.ToString(),Location=z.Location,Description=z.Description,Version=z.RowVersion}),
-            "customers" => scopes.FilterCustomers(db.Users.AsNoTracking(), scope).Where(u=>u.Role==UserRole.EndUser).Select(u => new ReadRecordDto(u.Id,"user",u.FullName){Status=u.Status.ToString(),ZoneId=u.ZoneId,Email=u.Email,Role=u.Role.ToString(),Description=u.Phone,Version=u.RowVersion,Children=u.OwnedMeters.Select(m=>new ReadRecordDto(m.Id,"meter",m.MeterNumber){Status=m.Status.ToString(),ZoneId=m.ZoneId,Number=m.MeterNumber,Value=m.LastReadingKwh,Version=m.RowVersion}).ToList()}),
+            "customers" => scopes.FilterCustomers(db.Users.AsNoTracking(), scope).Where(u=>u.Role==UserRole.EndUser).Select(u => new ReadRecordDto(u.Id,"user",u.FullName){Status=u.Status.ToString(),ZoneId=u.ZoneId,Email=u.Email,Role=u.Role.ToString(),Description=u.Phone,Version=u.RowVersion}),
             "users" => (scope.IsEnterpriseAdmin?db.Users.AsNoTracking():db.Users.AsNoTracking().Where(u=>u.Id==scope.UserId)).Select(u=>new ReadRecordDto(u.Id,"user",u.FullName){Status=u.Status.ToString(),ZoneId=u.ZoneId,Email=u.Email,Role=u.Role.ToString(),Version=u.RowVersion}),
             "meters" => scopes.FilterMeters(db.Meters.AsNoTracking(), scope).Select(m => new ReadRecordDto(m.Id,"meter",m.MeterNumber){Status=m.Status.ToString(),ZoneId=m.ZoneId,OwnerId=m.OwnerId,Email=m.Owner.Email,Location=m.Address,Number=m.MeterNumber,Value=m.LastReadingKwh,Date=m.InstalledDate,Month=m.TariffCategory,Version=m.RowVersion}),
-            "bills" => scopes.FilterBills(db.Bills.AsNoTracking(), scope).Select(b => new ReadRecordDto(b.Id,"bill",b.Month){Status=b.Status.ToString(),ZoneId=b.Meter.ZoneId,OwnerId=b.CustomerId,Amount=b.Amount,Month=b.Month,Date=b.DueDate,Children=b.BillDays.OrderBy(d=>d.Date).Select(d=>new ReadRecordDto(d.Id,"bill-day",d.Date.ToString()){Amount=d.Cost,Date=d.Date,Value=d.Consumption}).ToList()}),
+            "bills" => scopes.FilterBills(db.Bills.AsNoTracking(), scope).Select(b => new ReadRecordDto(b.Id,"bill",b.Month){Status=b.Status.ToString(),ZoneId=b.Meter.ZoneId,OwnerId=b.CustomerId,Amount=b.Amount,Month=b.Month,Date=b.DueDate}),
             "alerts" => scopes.FilterAlerts(db.Alerts.AsNoTracking(), scope).Select(a => new ReadRecordDto(a.Id,"alert",a.Type){Status=a.Status.ToString(),ZoneId=a.ZoneId,Severity=a.Severity.ToString(),Date=a.CreatedUtc,OwnerId=a.MeterId}),
             "notifications" => db.Notifications.AsNoTracking().Where(n=>n.RecipientUserId==scope.UserId).Select(n=>new ReadRecordDto(n.Id,"notification",n.Type){IsRead=n.IsRead,Date=n.CreatedUtc,Description=n.Message,Version=n.RowVersion}),
             "audit-logs" => db.AuditLogs.AsNoTracking().Where(a=>scope.IsEnterpriseAdmin || a.ActorUserId==scope.UserId).Select(a=>new ReadRecordDto(a.Id,"audit",a.Action){Status=a.Outcome,OwnerId=a.ActorUserId,Location=a.Resource,Date=a.TimestampUtc,Description=a.Metadata}),
@@ -79,6 +79,29 @@ public sealed class ReadService(MdmsDbContext db, IScopeService scopes) : IReadS
 
     public async Task<ReadRecordDto?> GetAsync(string resource, Guid id, CancellationToken ct)
     {
+        var scope=await scopes.GetScopeAsync(ct);
+        if(resource.Equals("customers",StringComparison.OrdinalIgnoreCase))
+        {
+            var customer=await scopes.FilterCustomers(db.Users.AsNoTracking(),scope)
+                .Where(u=>u.Id==id&&u.Role==UserRole.EndUser)
+                .Select(u=>new {u.Id,u.FullName,u.Status,u.ZoneId,u.Email,u.Role,u.Phone,u.RowVersion})
+                .SingleOrDefaultAsync(ct);
+            if(customer is null)return null;
+            var meters=await scopes.FilterMeters(db.Meters.AsNoTracking(),scope).Where(m=>m.OwnerId==id)
+                .Select(m=>new ReadRecordDto(m.Id,"meter",m.MeterNumber){Status=m.Status.ToString(),ZoneId=m.ZoneId,Number=m.MeterNumber,Value=m.LastReadingKwh,Version=m.RowVersion})
+                .ToListAsync(ct);
+            return new ReadRecordDto(customer.Id,"user",customer.FullName)
+            {Status=customer.Status.ToString(),ZoneId=customer.ZoneId,Email=customer.Email,Role=customer.Role.ToString(),Description=customer.Phone,Version=customer.RowVersion,Children=meters};
+        }
+        if(resource.Equals("bills",StringComparison.OrdinalIgnoreCase))
+        {
+            var bill=await scopes.FilterBills(db.Bills.AsNoTracking(),scope).Include(b=>b.Meter).Include(b=>b.BillDays)
+                .SingleOrDefaultAsync(b=>b.Id==id,ct);
+            if(bill is null)return null;
+            return new ReadRecordDto(bill.Id,"bill",bill.Month)
+            {Status=bill.Status.ToString(),ZoneId=bill.Meter.ZoneId,OwnerId=bill.CustomerId,Amount=bill.Amount,Month=bill.Month,Date=bill.DueDate,
+                Children=bill.BillDays.OrderBy(d=>d.Date).Select(d=>new ReadRecordDto(d.Id,"bill-day",d.Date.ToString()){Amount=d.Cost,Date=d.Date,Value=d.Consumption}).ToList()};
+        }
         var q = new ReadQuery(PageSize:1, Id:id);
         var rows = await ListAsync(resource,q,ct);
         return rows.Items.FirstOrDefault(x=>x.Id==id);

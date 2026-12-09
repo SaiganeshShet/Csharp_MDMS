@@ -13,6 +13,6 @@ public sealed class BillsController(IEndUserService endUser,BillPdfRenderer pdf)
     public async Task<IActionResult> DownloadPdf(Guid id,CancellationToken ct)
     {
         var bill=await endUser.BillAsync(id,ct);
-        return bill is null?NotFound(new ProblemDetails{Status=404,Title="Bill not found"}):File(pdf.Render(bill),"application/pdf",$"mdms-bill-{bill.Month}.pdf");
+        return File(pdf.Render(bill),"application/pdf",$"mdms-bill-{bill.Month}.pdf");
     }
 }

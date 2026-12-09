@@ -4,7 +4,10 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
+using MDMS.Application.Abstractions;
 using MDMS.Application.DTOs;
+using MDMS.Application.DTOs.Reads;
+using MDMS.Application.DTOs.Writes;
 using MDMS.Domain.Entities;
 using MDMS.Domain.Enums;
 using MDMS.Infrastructure.Persistence;
@@ -89,7 +92,7 @@ public sealed class SecurityApiTests : IClassFixture<SecurityApiFactory>
         else
         {
             path = $"/api/zones/{SecurityApiFactory.ZoneB}";
-            body = new ZoneWriteRequest("Changed", "B", "100002", null);
+            body = new ZoneWrite("Changed", "B", "100002", null, null, null, "Zone Admin B", "zone-b-admin@mdms.test", null, 1);
         }
         var token = _factory.CreateToken(SecurityApiFactory.ZoneAdminA, UserRole.ZoneAdmin, zoneId: SecurityApiFactory.ZoneA);
 
@@ -122,9 +125,15 @@ public sealed class SecurityApiTests : IClassFixture<SecurityApiFactory>
             new CustomerWriteRequest("New Customer", "new-customer@mdms.test", "Abcd123!", "123", SecurityApiFactory.ZoneB));
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var result = await response.Content.ReadFromJsonAsync<CustomerDto>();
+        var result = await response.Content.ReadFromJsonAsync<WriteResultDto>();
         Assert.NotNull(result);
-        Assert.Equal(SecurityApiFactory.ZoneA, result.ZoneId);
+        Assert.NotEqual(Guid.Empty, result.Id);
+        var detail = await SendWithToken(HttpMethod.Get, $"/api/customers/{result.Id}",
+            _factory.CreateToken(SecurityApiFactory.ZoneAdminA, UserRole.ZoneAdmin, zoneId: SecurityApiFactory.ZoneA));
+        Assert.Equal(HttpStatusCode.OK, detail.StatusCode);
+        var customer = await detail.Content.ReadFromJsonAsync<ReadRecordDto>();
+        Assert.NotNull(customer);
+        Assert.Equal(SecurityApiFactory.ZoneA, customer.ZoneId);
     }
 
     [Fact]
@@ -215,7 +224,7 @@ public sealed class SecurityApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Jwt:Audience", Audience);
         builder.UseSetting("Jwt:Key", Key);
         builder.UseSetting("Jwt:ExpiryMinutes", "30");
-        builder.ConfigureLogging(logging => logging.ClearProviders());
+        builder.ConfigureLogging(logging => { logging.ClearProviders(); logging.AddConsole(); });
         builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Jwt:Issuer"] = Issuer,
@@ -228,7 +237,11 @@ public sealed class SecurityApiFactory : WebApplicationFactory<Program>
         {
             services.RemoveAll<DbContextOptions<MdmsDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<MdmsDbContext>>();
-            services.AddDbContext<MdmsDbContext>(options => options.UseInMemoryDatabase(_databaseName));
+            services.RemoveAll<IAccountSetupNotifier>();
+            services.AddSingleton<IAccountSetupNotifier, SuccessfulAccountSetupNotifier>();
+            services.AddDbContext<MdmsDbContext>(options => options
+                .UseInMemoryDatabase(_databaseName)
+                .ConfigureWarnings(warnings => warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.InMemoryEventId.TransactionIgnoredWarning)));
         });
     }
 
@@ -245,7 +258,7 @@ public sealed class SecurityApiFactory : WebApplicationFactory<Program>
         {
             new(JwtRegisteredClaimNames.Sub, userId.ToString()),
             new(ClaimTypes.NameIdentifier, userId.ToString()),
-            new(ClaimTypes.Role, role.ToString())
+            new("role", role.ToString())
         };
         if (zoneId.HasValue) claims.Add(new Claim("zoneId", zoneId.Value.ToString()));
         var token = new JwtSecurityToken(Issuer, Audience, claims, DateTime.UtcNow.AddMinutes(-10), expires ?? DateTime.UtcNow.AddMinutes(30),
@@ -277,7 +290,11 @@ public sealed class SecurityApiFactory : WebApplicationFactory<Program>
         if (_seeded) return;
         using var scope = Services.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
         var db = scope.ServiceProvider.GetRequiredService<MdmsDbContext>();
+        foreach (var role in Enum.GetNames<UserRole>())
+            if (!await roles.RoleExistsAsync(role))
+                await roles.CreateAsync(new IdentityRole<Guid>(role) { Id = Guid.NewGuid(), NormalizedName = role.ToUpperInvariant() });
         await CreateUser(users, ZoneAdminA, "zone-a-admin@mdms.test", UserRole.ZoneAdmin, "Zone Admin A");
         await CreateUser(users, ZoneAdminB, "zone-b-admin@mdms.test", UserRole.ZoneAdmin, "Zone Admin B");
         await CreateUser(users, Enterprise, "enterprise@mdms.test", UserRole.EnterpriseAdmin, "Enterprise Admin");
@@ -305,4 +322,9 @@ public sealed class SecurityApiFactory : WebApplicationFactory<Program>
         }, Password);
         if (!result.Succeeded) throw new InvalidOperationException(string.Join("; ", result.Errors.Select(error => error.Description)));
     }
+}
+
+internal sealed class SuccessfulAccountSetupNotifier : IAccountSetupNotifier
+{
+    public Task SendAsync(string email, string displayName, string resetToken, CancellationToken cancellationToken) => Task.CompletedTask;
 }
