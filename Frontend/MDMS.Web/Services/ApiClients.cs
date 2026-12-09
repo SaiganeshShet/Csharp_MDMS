@@ -67,7 +67,7 @@ public abstract class ApiClient(HttpClient client)
             {
                 if(response.Content.Headers.ContentLength==0) return new(default,null,response.StatusCode);
                 try{return new(await response.Content.ReadFromJsonAsync<T>(cancellationToken:ct),null,response.StatusCode);}
-                catch(JsonException){return new(default,null,response.StatusCode);}
+                catch(JsonException){return new(default,new("Invalid API response","The API returned data in an unexpected format.",(int)response.StatusCode),response.StatusCode);}
             }
             return new(default,await ReadProblem(response,ct),response.StatusCode);
         }

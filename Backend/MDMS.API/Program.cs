@@ -22,6 +22,10 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddControllers();
 builder.Services.AddScoped<ICurrentUser, CurrentUserService>();
+builder.Services.AddScoped<PasswordResetEmailSender>();
+builder.Services.AddScoped<BillPdfRenderer>();
+builder.Services.AddScoped<EnterprisePdfRenderer>();
+builder.Services.AddScoped<ZoneReportPdfRenderer>();
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);

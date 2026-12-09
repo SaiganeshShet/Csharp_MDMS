@@ -138,9 +138,11 @@ public sealed class ReadService(MdmsDbContext db, IScopeService scopes) : IReadS
     {
         var scope=await scopes.GetScopeAsync(ct); var start=from??DateTime.UtcNow.AddMonths(-1); var end=to??DateTime.UtcNow;
         if(end<start) throw new ValidationException("Date range is invalid.");
-        var readings=scopes.FilterMeterReadings(db.MeterReadings.AsNoTracking(),scope).Where(r=>r.Timestamp>=start&&r.Timestamp<=end);
+        var readings=scopes.FilterMeterReadings(db.MeterReadings.AsNoTracking(),scope);
         if(meterId.HasValue) readings=readings.Where(r=>r.MeterId==meterId.Value);
-        var data=await readings.GroupBy(r=>r.Timestamp.Date).Select(g=>new {Date=g.Key,Value=g.Sum(x=>x.ValueKwh)}).OrderBy(x=>x.Date).ToListAsync(ct);
+        var consumption=await MeterConsumptionCalculator.GetAsync(readings,start,end,ct);
+        var data=consumption.GroupBy(r=>r.TimestampUtc.Date).OrderBy(g=>g.Key)
+            .Select(g=>new{Date=g.Key,Value=g.Sum(r=>r.ConsumptionKwh)}).ToArray();
         var labels=data.Select(x=>x.Date.ToString("yyyy-MM-dd")).ToArray(); var vals=data.Select(x=>x.Value).ToArray();
         return new ConsumptionDto(period,labels,vals, null);
     }
@@ -150,8 +152,10 @@ public sealed class ReadService(MdmsDbContext db, IScopeService scopes) : IReadS
         var scope=await scopes.GetScopeAsync(ct); scopes.EnsureZoneAccess(scope,zoneId);
         if(!await db.Zones.AnyAsync(z=>z.Id==zoneId,ct)) return null;
         var month=DateTime.UtcNow.AddMonths(-1);
+        var consumption=await MeterConsumptionCalculator.GetAsync(
+            db.MeterReadings.AsNoTracking().Where(r=>r.Meter.ZoneId==zoneId),month,DateTime.UtcNow,ct);
         return new ZoneSummaryDto(zoneId,await db.Users.CountAsync(u=>u.ZoneId==zoneId&&u.Role==UserRole.EndUser,ct),
-            await db.MeterReadings.Where(r=>r.Meter.ZoneId==zoneId&&r.Timestamp>=month).SumAsync(r=>(decimal?)r.ValueKwh,ct)??0,
+            consumption.Sum(r=>r.ConsumptionKwh),
             await db.Alerts.CountAsync(a=>a.ZoneId==zoneId&&a.Severity==AlertSeverity.Critical,ct));
     }
 }

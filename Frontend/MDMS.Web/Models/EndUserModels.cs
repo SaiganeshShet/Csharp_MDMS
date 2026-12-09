@@ -5,7 +5,7 @@ namespace MDMS.Web.Models;
 
 public sealed record WebPagedResult<T>(IReadOnlyList<T> Items,int Page,int PageSize,int TotalCount);
 public sealed record UserDashboardData(string FullName,string? ZoneName,decimal TodayConsumptionKwh,decimal? CurrentBillAmount,
-    DateTime? CurrentBillDueDate,decimal OutstandingBalance,decimal? LastPaymentAmount,DateTime? LastPaymentDate,DateTime? LastSyncedUtc,string? SourceMeterNumber);
+    DateTime? CurrentBillDueDate,decimal OutstandingBalance,decimal? LastPaymentAmount,DateTime? LastPaymentDate,DateTime? LastSyncedUtc,string? SourceMeterNumber,string TimeZoneId);
 public sealed record BillItemData(Guid Id,string Month,decimal Amount,DateTime DueDate,string Status,DateTime? PaidOn);
 public sealed record BillDayData(DateTime Date,decimal Reading,decimal Consumption,decimal Cost);
 public sealed record BillDetailsData(Guid Id,string Month,decimal Amount,DateTime DueDate,string Status,DateTime? PaidOn,string MeterNumber,string ZoneName,IReadOnlyList<BillDayData> BillDays);
@@ -29,7 +29,7 @@ public sealed class BillsPageViewModel
     public string? Error{get;set;}
     public DataTableModel Table=>new("user-bills","",null,"desc",Result.Page,Result.PageSize,Result.TotalCount,
         [new("month","Month",false),new("amount","Amount",false),new("dueDate","Due date",false),new("status","Status",false)],
-        Result.Items.Select(b=>new TableRow(b.Id.ToString(),new Dictionary<string,string?>{{"month",b.Month},{"amount",b.Amount.ToString("C")},{"dueDate",b.DueDate.ToString("dd MMM yyyy")},{"status",b.Status}},
+        Result.Items.Select(b=>new TableRow(b.Id.ToString(),new Dictionary<string,string?>{{"month",b.Month},{"amount",b.Amount.ToString("C",System.Globalization.CultureInfo.GetCultureInfo("en-IN"))},{"dueDate",b.DueDate.ToString("dd MMM yyyy")},{"status",b.Status}},
             [new("View","/user/bills/"+b.Id,"outline-primary"),new("Pay","#","outline-secondary",false,"Payments are not available yet.",true)])).ToArray(),
         "No bills yet","Your bills will appear here when they are available.");
 }

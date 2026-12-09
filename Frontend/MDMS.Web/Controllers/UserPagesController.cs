@@ -13,9 +13,11 @@ public sealed class UserPagesController(ConsumptionApiClient consumption,BillsAp
     {
         var response=await consumption.GetDashboardAsync(ct);
         var model=new UserDashboardPageModel{Data=response.Value,Error=response.Problem?.Detail};
-        var zone=TimeZoneInfo.FindSystemTimeZoneById("India Standard Time");
+        var zone=TimeZoneInfo.FindSystemTimeZoneById(response.Value?.TimeZoneId??"Asia/Kolkata");
         model.Today=TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow,zone).ToString("dddd, dd MMMM yyyy");
-        model.LastSyncedLocal=response.Value?.LastSyncedUtc is { } sync?TimeZoneInfo.ConvertTime(new DateTimeOffset(DateTime.SpecifyKind(sync,DateTimeKind.Utc)),zone).ToString("dd MMM yyyy, hh:mm tt IST"):null;
+        model.LastSyncedLocal=response.Value?.LastSyncedUtc is { } sync
+            ?$"{TimeZoneInfo.ConvertTime(new DateTimeOffset(DateTime.SpecifyKind(sync,DateTimeKind.Utc)),zone):dd MMM yyyy, hh:mm tt} ({zone.StandardName})"
+            :null;
         return View(model);
     }
 

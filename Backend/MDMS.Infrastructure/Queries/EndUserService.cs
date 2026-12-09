@@ -33,14 +33,20 @@ public sealed class EndUserService(MdmsDbContext db,IHttpContextAccessor accesso
             ??throw new UnauthorizedAccessException("The account is unavailable.");
         var meters=db.Meters.AsNoTracking().Where(m=>m.OwnerId==userId);
         var meterIds=meters.Select(m=>m.Id);
-        var now=DateTime.UtcNow;var today=now.Date;
-        var todayConsumption=await db.MeterReadings.AsNoTracking().Where(r=>meterIds.Contains(r.MeterId)&&r.Timestamp>=today&&r.Timestamp<today.AddDays(1)).SumAsync(r=>(decimal?)r.ValueKwh,ct)??0m;
-        var monthKey=now.ToString("yyyy-MM",CultureInfo.InvariantCulture);
+        var now=DateTime.UtcNow;
+        var timeZoneId=await db.EnterpriseSettings.AsNoTracking().OrderBy(x=>x.Id).Select(x=>x.TimeZone).FirstOrDefaultAsync(ct)??"Asia/Kolkata";
+        var timeZone=TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+        var localDate=TimeZoneInfo.ConvertTimeFromUtc(now,timeZone).Date;
+        var dayStartUtc=TimeZoneInfo.ConvertTimeToUtc(localDate,timeZone);
+        var meterReadings=db.MeterReadings.AsNoTracking().Where(r=>meterIds.Contains(r.MeterId));
+        var todayReadings=await MeterConsumptionCalculator.GetAsync(meterReadings,dayStartUtc,now,ct);
+        var todayConsumption=todayReadings.Sum(r=>r.ConsumptionKwh);
+        var monthKey=localDate.ToString("yyyy-MM",CultureInfo.InvariantCulture);
         var currentBill=await db.Bills.AsNoTracking().Where(b=>b.CustomerId==userId&&b.Month==monthKey).OrderByDescending(b=>b.DueDate).Select(b=>new{b.Amount,b.DueDate}).FirstOrDefaultAsync(ct);
         var outstanding=await db.Bills.AsNoTracking().Where(b=>b.CustomerId==userId&&(b.Status==BillStatus.Pending||b.Status==BillStatus.Overdue)).SumAsync(b=>(decimal?)b.Amount,ct)??0m;
         var lastPayment=await db.Bills.AsNoTracking().Where(b=>b.CustomerId==userId&&b.Status==BillStatus.Paid&&b.PaidOn.HasValue).OrderByDescending(b=>b.PaidOn).Select(b=>new{b.Amount,PaidOn=b.PaidOn!.Value}).FirstOrDefaultAsync(ct);
-        var latest=await db.MeterReadings.AsNoTracking().Where(r=>meterIds.Contains(r.MeterId)).OrderByDescending(r=>r.Timestamp).Select(r=>new{r.Timestamp,r.Meter.MeterNumber}).FirstOrDefaultAsync(ct);
-        return new UserDashboardDto(user.FullName,user.Zone,todayConsumption,currentBill?.Amount,currentBill?.DueDate,outstanding,lastPayment?.Amount,lastPayment?.PaidOn,latest?.Timestamp,latest?.MeterNumber);
+        var latest=await db.MeterReadings.AsNoTracking().Where(r=>meterIds.Contains(r.MeterId)&&r.Timestamp<=now).OrderByDescending(r=>r.Timestamp).Select(r=>new{r.Timestamp,r.Meter.MeterNumber}).FirstOrDefaultAsync(ct);
+        return new UserDashboardDto(user.FullName,user.Zone,todayConsumption,currentBill?.Amount,currentBill?.DueDate,outstanding,lastPayment?.Amount,lastPayment?.PaidOn,latest?.Timestamp,latest?.MeterNumber,timeZoneId);
     }
 
     public async Task<PagedResult<BillListItemDto>> BillsAsync(int page,int pageSize,string? status,CancellationToken ct)
@@ -74,8 +80,9 @@ public sealed class EndUserService(MdmsDbContext db,IHttpContextAccessor accesso
         var readings=await db.MeterReadings.AsNoTracking().Where(r=>r.MeterId==meter.Id&&r.Timestamp>=fromUtc&&r.Timestamp<=toUtc).OrderBy(r=>r.Timestamp).Select(r=>new{r.Timestamp,r.ValueKwh,r.Notes}).ToListAsync(ct);
         decimal previousReading=await db.MeterReadings.AsNoTracking().Where(r=>r.MeterId==meter.Id&&r.Timestamp<fromUtc).OrderByDescending(r=>r.Timestamp).Select(r=>(decimal?)r.ValueKwh).FirstOrDefaultAsync(ct)??0m;
         var rows=readings.Select(r=>{var diff=r.ValueKwh-previousReading;previousReading=r.ValueKwh;return new MeterReadingDto(r.Timestamp,r.ValueKwh,diff,r.Notes);}).ToArray();
-        var current=await AggregateAsync(db.MeterReadings.AsNoTracking().Where(r=>r.MeterId==meter.Id&&r.Timestamp>=fromUtc&&r.Timestamp<=toUtc),period,fromUtc,toUtc,ct);
-        var previous=await AggregateAsync(db.MeterReadings.AsNoTracking().Where(r=>r.MeterId==meter.Id&&r.Timestamp>=previousFrom&&r.Timestamp<=previousTo),period,previousFrom,previousTo,ct);
+        var meterReadings=db.MeterReadings.AsNoTracking().Where(r=>r.MeterId==meter.Id);
+        var current=await AggregateAsync(meterReadings,period,fromUtc,toUtc,ct);
+        var previous=await AggregateAsync(meterReadings,period,previousFrom,previousTo,ct);
         var labels=Labels(period,fromUtc,toUtc);
         return new MeterDataDto(meter.MeterNumber,meter.Zone,fromUtc,toUtc,period,labels,current,previous,rows);
     }
@@ -89,7 +96,7 @@ public sealed class EndUserService(MdmsDbContext db,IHttpContextAccessor accesso
         {"day"=>end.Date,"week"=>end.Date.AddDays(-6),"month"=>new DateTime(end.Year,end.Month,1,0,0,0,DateTimeKind.Utc),_=>new DateTime(end.Year,1,1,0,0,0,DateTimeKind.Utc)};
         NormalizeRange(ref start,ref end);
         var userId=UserId;var meterIds=db.Meters.AsNoTracking().Where(m=>m.OwnerId==userId).Select(m=>m.Id);
-        var query=db.MeterReadings.AsNoTracking().Where(r=>meterIds.Contains(r.MeterId)&&r.Timestamp>=start&&r.Timestamp<=end);
+        var query=db.MeterReadings.AsNoTracking().Where(r=>meterIds.Contains(r.MeterId));
         var values=await AggregateAsync(query,period,start,end,ct);
         return new ConsumptionSeriesDto(period,Labels(period,start,end),values);
     }
@@ -167,20 +174,21 @@ public sealed class EndUserService(MdmsDbContext db,IHttpContextAccessor accesso
     {"day"=>Enumerable.Range(0,24).Select(h=>$"{h:00}:00").ToArray(),"week"=>Enumerable.Range(0,7).Select(i=>from.Date.AddDays(i).ToString("MMM d",CultureInfo.InvariantCulture)).ToArray(),"month"=>Enumerable.Range(1,5).Select(i=>$"Week {i}").ToArray(),_=>Enumerable.Range(1,12).Select(m=>CultureInfo.InvariantCulture.DateTimeFormat.GetAbbreviatedMonthName(m)).ToArray()};
     private static async Task<decimal[]> AggregateAsync(IQueryable<MeterReading> query,string period,DateTime from,DateTime to,CancellationToken ct)
     {
+        var readings=await MeterConsumptionCalculator.GetAsync(query,from,to,ct);
         var result=new decimal[period.ToLowerInvariant() switch{"day"=>24,"week"=>7,"month"=>5,_=>12}];
         switch(period.ToLowerInvariant())
         {
             case "day":
-                foreach(var bucket in await query.GroupBy(r=>r.Timestamp.Hour).Select(g=>new{Hour=g.Key,Value=g.Sum(r=>r.ValueKwh)}).ToListAsync(ct))result[bucket.Hour]=bucket.Value;
+                foreach(var bucket in readings.GroupBy(r=>r.TimestampUtc.Hour))result[bucket.Key]=bucket.Sum(r=>r.ConsumptionKwh);
                 break;
             case "week":
-                foreach(var bucket in await query.GroupBy(r=>r.Timestamp.Date).Select(g=>new{Date=g.Key,Value=g.Sum(r=>r.ValueKwh)}).ToListAsync(ct)){var index=(bucket.Date.Date-from.Date).Days;if(index>=0&&index<7)result[index]=bucket.Value;}
+                foreach(var bucket in readings.GroupBy(r=>r.TimestampUtc.Date)){var index=(bucket.Key.Date-from.Date).Days;if(index>=0&&index<7)result[index]=bucket.Sum(r=>r.ConsumptionKwh);}
                 break;
             case "month":
-                foreach(var bucket in await query.GroupBy(r=>(r.Timestamp.Day-1)/7).Select(g=>new{Week=g.Key,Value=g.Sum(r=>r.ValueKwh)}).ToListAsync(ct)){if(bucket.Week>=0&&bucket.Week<5)result[bucket.Week]=bucket.Value;}
+                foreach(var bucket in readings.GroupBy(r=>(r.TimestampUtc.Day-1)/7)){if(bucket.Key>=0&&bucket.Key<5)result[bucket.Key]=bucket.Sum(r=>r.ConsumptionKwh);}
                 break;
             default:
-                foreach(var bucket in await query.GroupBy(r=>r.Timestamp.Month).Select(g=>new{Month=g.Key,Value=g.Sum(r=>r.ValueKwh)}).ToListAsync(ct)){if(bucket.Month>=1&&bucket.Month<=12)result[bucket.Month-1]=bucket.Value;}
+                foreach(var bucket in readings.GroupBy(r=>r.TimestampUtc.Month)){if(bucket.Key>=1&&bucket.Key<=12)result[bucket.Key-1]=bucket.Sum(r=>r.ConsumptionKwh);}
                 break;
         }
         return result;

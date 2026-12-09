@@ -3,7 +3,7 @@ namespace MDMS.Application.DTOs;
 public sealed record PagedResult<T>(IReadOnlyList<T> Items,int Page,int PageSize,int TotalCount);
 public sealed record UserDashboardDto(string FullName,string? ZoneName,decimal TodayConsumptionKwh,decimal? CurrentBillAmount,
     DateTime? CurrentBillDueDate,decimal OutstandingBalance,decimal? LastPaymentAmount,DateTime? LastPaymentDate,
-    DateTime? LastSyncedUtc,string? SourceMeterNumber);
+    DateTime? LastSyncedUtc,string? SourceMeterNumber,string TimeZoneId);
 public sealed record BillListItemDto(Guid Id,string Month,decimal Amount,DateTime DueDate,string Status,DateTime? PaidOn);
 public sealed record BillDayDto(DateTime Date,decimal Reading,decimal Consumption,decimal Cost);
 public sealed record BillDetailsDto(Guid Id,string Month,decimal Amount,DateTime DueDate,string Status,DateTime? PaidOn,

@@ -6,9 +6,6 @@ namespace MDMS.Web.Controllers;
 [Authorize]
 public sealed class WorkspaceController:Controller
 {
-    [HttpGet("/user/dashboard"),Authorize(Roles="EndUser")] public IActionResult UserDashboard()=>Page("Dashboard","Your electricity use and account at a glance.");
-    [HttpGet("/zone/dashboard"),Authorize(Roles="ZoneAdmin")] public IActionResult ZoneDashboard()=>Page("Dashboard","Zone operations and customer activity at a glance.");
-    [HttpGet("/enterprise/dashboard"),Authorize(Roles="EnterpriseAdmin")] public IActionResult EnterpriseDashboard()=>Page("Dashboard","Enterprise operations at a glance.");
     [HttpGet("/Bills"),Authorize(Roles="EndUser")] public IActionResult Bills()=>Page("Bills & Payments","Review your bills and payment status.");
     [HttpGet("/MeterData"),Authorize(Roles="EndUser")] public IActionResult MeterData()=>Page("Meter Data","Review readings and consumption for your meters.");
     [HttpGet("/Zones"),Authorize(Roles="EnterpriseAdmin")] public IActionResult Zones()=>Page("Zone Management","Manage operating zones.");

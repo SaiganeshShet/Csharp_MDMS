@@ -52,6 +52,9 @@ public static class DependencyInjection
         services.AddScoped<IReadService, ReadService>();
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<MDMS.Application.Abstractions.IWriteService, WriteService>();
+        services.AddScoped<IEndUserService, EndUserService>();
+        services.AddScoped<IEnterpriseService, EnterpriseService>();
+        services.AddScoped<IZoneAdminService, ZoneAdminService>();
         services.AddValidatorsFromAssemblyContaining<ZoneWriteValidator>();
         services.AddScoped<MDMS.Application.Abstractions.IAccountSetupNotifier, AccountSetupNotifier>();
         services.AddScoped<IImportExportService, ImportExportService>();
