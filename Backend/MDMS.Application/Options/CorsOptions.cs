@@ -1,4 +1,4 @@
-namespace MDMS.API.Options;
+namespace MDMS.Application.Options;
 
 /// <summary>
 /// Configuration options for allowed CORS origins.
