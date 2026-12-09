@@ -19,6 +19,5 @@ public sealed class WorkspaceController:Controller
     [HttpGet("/Alerts"),Authorize] public IActionResult Alerts()=>Page("Alerts","Review current alerts.");
     [HttpGet("/AuditLogs"),Authorize(Roles="EnterpriseAdmin")] public IActionResult AuditLogs()=>Page("Audit Logs","Review administrative audit activity.");
     [HttpGet("/Settings"),Authorize] public IActionResult Settings()=>Page("Settings","Manage your permitted settings.");
-    [HttpGet("/Profile"),Authorize] public IActionResult Profile()=>Page("Profile","Manage your profile.");
     private IActionResult Page(string title,string description){ViewData["Title"]=title;ViewData["Description"]=description;return View("Workspace");}
 }

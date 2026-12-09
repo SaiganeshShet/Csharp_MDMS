@@ -5,6 +5,7 @@ using MDMS.API.Options;
 using MDMS.Domain.Entities;
 using MDMS.Domain.Enums;
 using MDMS.API.Services;
+using MDMS.Application.Abstractions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -15,7 +16,7 @@ namespace MDMS.API.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public sealed class AuthController(UserManager<ApplicationUser> users,IOptions<JwtOptions> jwtOptions,PasswordResetEmailSender resetEmail):ControllerBase
+public sealed class AuthController(UserManager<ApplicationUser> users,IOptions<JwtOptions> jwtOptions,PasswordResetEmailSender resetEmail,IEndUserService endUser):ControllerBase
 {
     [AllowAnonymous]
     [HttpPost("login")]
@@ -80,6 +81,14 @@ public sealed class AuthController(UserManager<ApplicationUser> users,IOptions<J
             return BadRequest(new ProblemDetails{Status=StatusCodes.Status400BadRequest,Title="Password reset failed",Detail="The reset link is invalid or expired, or the new password does not meet the password policy.",Extensions={ ["errors"]=result.Errors.Select(x=>x.Description).ToArray() }});
         return Ok(new PasswordFlowResponse("Password updated."));
     }
+
+    [Authorize]
+    [HttpPost("change-password")]
+    public async Task<IActionResult> ChangePassword(ChangePasswordRequest request,CancellationToken ct)
+    {
+        try{await endUser.ChangePasswordAsync(request.CurrentPassword,request.NewPassword,ct);return Ok(new PasswordFlowResponse("Password updated."));}
+        catch(ArgumentException ex){return BadRequest(new ProblemDetails{Status=400,Title="Password change failed",Detail=ex.Message});}
+    }
 }
 
 public sealed record LoginRequest(
@@ -90,5 +99,8 @@ public sealed record ForgotPasswordRequest([property:System.ComponentModel.DataA
 public sealed record ResetPasswordRequest(
     [property:System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.EmailAddress]string Email,
     [property:System.ComponentModel.DataAnnotations.Required]string Token,
+    [property:System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.MinLength(8)]string NewPassword);
+public sealed record ChangePasswordRequest(
+    [property:System.ComponentModel.DataAnnotations.Required]string CurrentPassword,
     [property:System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.MinLength(8)]string NewPassword);
 public sealed record PasswordFlowResponse(string Message);

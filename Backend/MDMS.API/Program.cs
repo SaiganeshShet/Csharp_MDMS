@@ -3,6 +3,8 @@ using MDMS.API.Options;
 using MDMS.Infrastructure;
 using MDMS.Infrastructure.Persistence.Seed;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 
@@ -11,6 +13,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddProblemDetails();
 builder.Services.AddControllers();
 builder.Services.AddScoped<MDMS.API.Services.PasswordResetEmailSender>();
+builder.Services.AddSingleton<MDMS.API.Services.BillPdfRenderer>();
 
 // Bind externalized configuration (supplied via dotnet user-secrets or environment variables).
 builder.Services.AddInfrastructure(builder.Configuration);
@@ -105,6 +108,20 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseCors(DefaultCorsPolicy);
 app.UseAuthentication();
+app.Use(async (context,next)=>
+{
+    if(context.User.Identity?.IsAuthenticated==true)
+    {
+        var raw=context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value??context.User.FindFirst("sub")?.Value;
+        if(!Guid.TryParse(raw,out var userId)||!await context.RequestServices.GetRequiredService<MDMS.Infrastructure.Persistence.MdmsDbContext>().Users.AsNoTracking().AnyAsync(u=>u.Id==userId&&u.Status==MDMS.Domain.Enums.UserStatus.Active,context.RequestAborted))
+        {
+            context.Response.StatusCode=StatusCodes.Status403Forbidden;
+            await context.Response.WriteAsJsonAsync(new ProblemDetails{Status=403,Title="Forbidden",Detail="The account is unavailable."},context.RequestAborted);
+            return;
+        }
+    }
+    await next();
+});
 app.UseAuthorization();
 
 app.MapControllers();

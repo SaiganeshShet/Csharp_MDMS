@@ -116,8 +116,9 @@
 
     const normalizeSeries = data => {
         const labels = data?.labels || data?.Labels || data?.trend?.map(x => x.periodUtc || x.PeriodUtc || x.date || x.Date) || [];
-        const values = data?.values || data?.Values || data?.trend?.map(x => x.consumption ?? x.Consumption ?? x.value ?? x.Value) || [];
-        return { labels, values };
+        const values = data?.currentValues || data?.CurrentValues || data?.values || data?.Values || data?.trend?.map(x => x.consumption ?? x.Consumption ?? x.value ?? x.Value) || [];
+        const previousValues = data?.previousValues || data?.PreviousValues || [];
+        return { labels, values, previousValues, previousLabel: data?.previousLabel || data?.PreviousLabel || "Previous period" };
     };
     document.querySelectorAll("[data-chart-card]").forEach(card => {
         const canvas = card.querySelector("[data-chart-canvas]");
@@ -130,7 +131,9 @@
         const render = series => {
             if (!canvas || !window.Chart) return;
             chart?.destroy();
-            chart = new Chart(canvas, { type: "line", data: { labels: series.labels, datasets: [{ label: card.dataset.unit || "Consumption", data: series.values, borderColor: "#1683a8", backgroundColor: "rgba(22,131,168,.12)", fill: true, tension: .32, pointRadius: 2 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } } });
+            const datasets = [{ label: "Current period", data: series.values, borderColor: "#1683a8", backgroundColor: "rgba(22,131,168,.12)", fill: series.previousValues?.length ? false : true, tension: .32, pointRadius: 2 }];
+            if (series.previousValues?.length) datasets.push({ label: series.previousLabel || "Previous period", data: series.previousValues, borderColor: "#a9b6c4", backgroundColor: "rgba(169,182,196,.08)", borderDash: [6,4], fill: false, tension: .32, pointRadius: 2 });
+            chart = new Chart(canvas, { type: "line", data: { labels: series.labels, datasets }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: datasets.length > 1 } }, scales: { y: { beginAtZero: true } } } });
         };
         const initial = card.querySelector("[data-chart-initial]");
         if (initial) { try { const data = JSON.parse(initial.textContent); if (data.labels?.length) render(data); } catch { /* Start with an empty chart until fetched. */ } }
