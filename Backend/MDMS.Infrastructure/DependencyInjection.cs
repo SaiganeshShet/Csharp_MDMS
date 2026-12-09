@@ -1,10 +1,9 @@
+using MDMS.Application.Abstractions;
 using MDMS.Domain.Entities;
+using MDMS.Infrastructure.Email;
 using MDMS.Infrastructure.Persistence;
 using MDMS.Infrastructure.Queries;
 using MDMS.Application.Abstractions;
-using MDMS.Application.Security;
-using MDMS.Application.Validation;
-using FluentValidation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -13,7 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace MDMS.Infrastructure;
 
 /// <summary>
-/// Registers Infrastructure persistence and Identity services.
+/// Registers Infrastructure persistence, Identity, JWT, scope lookup, and SMTP email services.
 /// </summary>
 public static class DependencyInjection
 {
@@ -28,6 +27,8 @@ public static class DependencyInjection
                 npgsql => npgsql.MigrationsAssembly(typeof(MdmsDbContext).Assembly.FullName));
         });
 
+        services.AddDataProtection();
+
         services.AddIdentityCore<ApplicationUser>(options =>
             {
                 options.User.RequireUniqueEmail = true;
@@ -38,7 +39,15 @@ public static class DependencyInjection
                 options.Password.RequireNonAlphanumeric = true;
             })
             .AddRoles<IdentityRole<Guid>>()
-            .AddEntityFrameworkStores<MdmsDbContext>();
+            .AddEntityFrameworkStores<MdmsDbContext>()
+            .AddDefaultTokenProviders();
+
+        services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
+        services.AddScoped<IEmailSender, SmtpEmailSender>();
+        services.AddScoped<IUserScopeLookup, UserScopeLookup>();
+        services.AddScoped<IAuthService, AuthService>();
+
+        services.AddScoped<ISecurityResourceService,SecurityResourceService>();
 
         services.AddScoped<IReadService, ReadService>();
         services.AddScoped<IReportService, ReportService>();
