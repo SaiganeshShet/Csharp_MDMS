@@ -87,8 +87,27 @@ public sealed class AuthApiClient(HttpClient client) : ApiClient(client)
     public Task<ApiResult<JsonElement>> ChangePasswordAsync(string currentPassword,string newPassword,CancellationToken ct=default)=>PostAsync<ChangePasswordApiRequest,JsonElement>("api/auth/change-password",new(currentPassword,newPassword),ct);
 }
 public sealed class ZonesApiClient(HttpClient c):ApiClient(c) { }
-public sealed class MetersApiClient(HttpClient c):ApiClient(c) { }
-public sealed class CustomersApiClient(HttpClient c):ApiClient(c) { }
+public sealed class MetersApiClient(HttpClient c):ApiClient(c)
+{
+    public Task<ApiResult<ZoneDashboardData>> DashboardAsync(CancellationToken ct=default)=>GetAsync<ZoneDashboardData>("api/zone/dashboard",ct);
+    public Task<ApiResult<WebPagedResult<ZoneMeterData>>> ListZoneAsync(int page,int pageSize,string? search,string? status,string? sort,string? sortDir,CancellationToken ct=default)=>GetAsync<WebPagedResult<ZoneMeterData>>($"api/zone/meters?page={page}&pageSize={pageSize}&search={Uri.EscapeDataString(search??"")}&status={Uri.EscapeDataString(status??"")}&sort={Uri.EscapeDataString(sort??"")}&sortDir={Uri.EscapeDataString(sortDir??"")}",ct);
+    public Task<ApiResult<ZoneMeterDetailData>> GetZoneAsync(Guid id,CancellationToken ct=default)=>GetAsync<ZoneMeterDetailData>($"api/zone/meters/{id}",ct);
+    public Task<ApiResult<IReadOnlyList<string>>> ZoneNumbersAsync(CancellationToken ct=default)=>GetAsync<IReadOnlyList<string>>("api/zone/meters/numbers",ct);
+    public Task<ApiResult<ZoneMeterData>> CreateZoneAsync(ZoneMeterFormModel m,CancellationToken ct=default)=>PostAsync<ZoneMeterFormModel,ZoneMeterData>("api/zone/meters",m,ct);
+    public Task<ApiResult<ZoneMeterData>> UpdateZoneAsync(Guid id,ZoneMeterFormModel m,CancellationToken ct=default)=>PutAsync<ZoneMeterFormModel,ZoneMeterData>($"api/zone/meters/{id}",m,ct);
+    public Task<ApiResult<JsonElement>> SetZoneStatusAsync(Guid id,bool active,CancellationToken ct=default)=>PatchAsync<bool,JsonElement>($"api/zone/meters/{id}/status",active,ct);
+    public Task<ApiResult<JsonElement>> BulkDeactivateZoneAsync(Guid[] ids,CancellationToken ct=default)=>PostAsync<Guid[],JsonElement>("api/zone/meters/bulk-deactivate",ids,ct);
+    public Task<ApiResult<byte[]>> ExportZoneAsync(string? search,string? status,CancellationToken ct=default)=>GetFileAsync($"api/zone/meters/export?search={Uri.EscapeDataString(search??"")}&status={Uri.EscapeDataString(status??"")}",ct);
+    public Task<ApiResult<JsonElement>> ImportZoneAsync(ZoneMeterImportRow[] rows,CancellationToken ct=default)=>PostAsync<ZoneMeterImportRow[],JsonElement>("api/zone/meters/import/confirm",rows,ct);
+}
+public sealed class CustomersApiClient(HttpClient c):ApiClient(c)
+{
+    public Task<ApiResult<WebPagedResult<ZoneCustomerData>>> ListZoneAsync(int page,int pageSize,string? search,string? status,CancellationToken ct=default)=>GetAsync<WebPagedResult<ZoneCustomerData>>($"api/zone/customers?page={page}&pageSize={pageSize}&search={Uri.EscapeDataString(search??"")}&status={Uri.EscapeDataString(status??"")}",ct);
+    public Task<ApiResult<ZoneCustomerDetailData>> GetZoneAsync(Guid id,CancellationToken ct=default)=>GetAsync<ZoneCustomerDetailData>($"api/zone/customers/{id}",ct);
+    public Task<ApiResult<ZoneCustomerData>> CreateZoneAsync(ZoneCustomerFormModel m,CancellationToken ct=default)=>PostAsync<ZoneCustomerFormModel,ZoneCustomerData>("api/zone/customers",m,ct);
+    public Task<ApiResult<ZoneCustomerData>> UpdateZoneAsync(Guid id,ZoneCustomerFormModel m,CancellationToken ct=default)=>PutAsync<ZoneCustomerFormModel,ZoneCustomerData>($"api/zone/customers/{id}",m,ct);
+    public Task<ApiResult<JsonElement>> SetZoneStatusAsync(Guid id,bool active,CancellationToken ct=default)=>PatchAsync<bool,JsonElement>($"api/zone/customers/{id}/status",active,ct);
+}
 public sealed class BillsApiClient(HttpClient c):ApiClient(c)
 {
     public Task<ApiResult<WebPagedResult<BillItemData>>> ListAsync(int page,int pageSize,string? status,CancellationToken ct=default)
@@ -116,6 +135,7 @@ public sealed class AlertsApiClient(HttpClient c):ApiClient(c)
     public Task<ApiResult<IReadOnlyList<AlertData>>> ListAsync(string filter,CancellationToken ct=default)=>GetAsync<IReadOnlyList<AlertData>>($"api/end-user/alerts?filter={Uri.EscapeDataString(filter)}",ct);
     public Task<ApiResult<JsonElement>> MarkReadAsync(Guid id,CancellationToken ct=default)=>PatchAsync<object,JsonElement>($"api/end-user/alerts/{id}/read",new{},ct);
     public Task<ApiResult<JsonElement>> MarkAllReadAsync(CancellationToken ct=default)=>PostAsync<object,JsonElement>("api/end-user/alerts/read-all",new{},ct);
+    public Task<ApiResult<IReadOnlyList<ZoneAlertData>>> ListZoneAsync(string? severity,string? status,CancellationToken ct=default)=>GetAsync<IReadOnlyList<ZoneAlertData>>($"api/zone/alerts?severity={Uri.EscapeDataString(severity??"")}&status={Uri.EscapeDataString(status??"")}",ct);
 }
 public sealed class NotificationsApiClient(HttpClient c):ApiClient(c)
 {
@@ -130,7 +150,13 @@ public sealed class SettingsApiClient(HttpClient c):ApiClient(c)
     public Task<ApiResult<UserProfileData>> UpdateProfileAsync(ProfileFormModel model,CancellationToken ct=default)=>PutAsync<ProfileFormModel,UserProfileData>("api/users/me/profile",model,ct);
     public Task<ApiResult<NotificationPreferencesData>> GetNotificationPreferencesAsync(CancellationToken ct=default)=>GetAsync<NotificationPreferencesData>("api/users/me/notification-preferences",ct);
     public Task<ApiResult<NotificationPreferencesData>> UpdateNotificationPreferencesAsync(NotificationPreferencesFormModel model,CancellationToken ct=default)=>PutAsync<NotificationPreferencesFormModel,NotificationPreferencesData>("api/users/me/notification-preferences",model,ct);
+    public Task<ApiResult<ZoneSettingsData>> GetZoneSettingsAsync(CancellationToken ct=default)=>GetAsync<ZoneSettingsData>("api/zone/settings",ct);
+    public Task<ApiResult<ZoneSettingsData>> UpdateZoneSettingsAsync(ZoneSettingsData model,CancellationToken ct=default)=>PutAsync<ZoneSettingsData,ZoneSettingsData>("api/zone/settings",model,ct);
 }
-public sealed class ReportsApiClient(HttpClient c):ApiClient(c) { }
+public sealed class ReportsApiClient(HttpClient c):ApiClient(c)
+{
+    public Task<ApiResult<ZoneReportData>> GetZoneReportAsync(DateTime from,DateTime to,Guid? meterId,CancellationToken ct=default)=>GetAsync<ZoneReportData>($"api/zone/reports/consumption?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}&meterId={meterId}",ct);
+    public Task<ApiResult<byte[]>> ExportZoneReportAsync(DateTime from,DateTime to,Guid? meterId,string format,CancellationToken ct=default)=>GetFileAsync($"api/zone/reports/consumption/export?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}&meterId={meterId}&format={Uri.EscapeDataString(format)}",ct);
+}
 public sealed class ImportApiClient(HttpClient c):ApiClient(c) { }
 public sealed class MapApiClient(HttpClient c):ApiClient(c) { }

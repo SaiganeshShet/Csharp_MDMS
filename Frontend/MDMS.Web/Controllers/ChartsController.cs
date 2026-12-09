@@ -6,7 +6,7 @@ using System.Text.Json;
 namespace MDMS.Web.Controllers;
 
 [ApiController,Authorize,Route("chart-data")]
-public sealed class ChartsController(ConsumptionApiClient consumption):ControllerBase
+public sealed class ChartsController(ConsumptionApiClient consumption,ReportsApiClient reports):ControllerBase
 {
     [HttpGet("consumption")]
     public async Task<IActionResult> Consumption([FromQuery]string period="month",[FromQuery]DateTime? from=null,[FromQuery]DateTime? to=null,CancellationToken ct=default)
@@ -26,5 +26,16 @@ public sealed class ChartsController(ConsumptionApiClient consumption):Controlle
         var result=await consumption.GetMeterDataSeriesAsync(from,to,period,ct);
         if(result.Succeeded)return new JsonResult(result.Value);
         return StatusCode((int)result.StatusCode,new ProblemDetails{Status=(int)result.StatusCode,Title=result.Problem?.Title??"Meter data request failed",Detail=result.Problem?.Detail});
+    }
+
+    [HttpGet("zone-consumption")]
+    [Authorize(Roles="ZoneAdmin")]
+    public async Task<IActionResult> ZoneConsumption([FromQuery]DateTime? from=null,[FromQuery]DateTime? to=null,[FromQuery]Guid? meterId=null,[FromQuery]string period="week",CancellationToken ct=default)
+    {
+        var end=to??DateTime.Today;var start=from??(period.Equals("month",StringComparison.OrdinalIgnoreCase)?new DateTime(end.Year,end.Month,1):end.AddDays(-6));
+        if(start>end)return BadRequest(new ProblemDetails{Status=400,Title="Invalid date range"});
+        var result=await reports.GetZoneReportAsync(start,end,meterId,ct);
+        if(result.Succeeded)return new JsonResult(new{labels=result.Value!.Labels,values=result.Value.Values});
+        return StatusCode((int)result.StatusCode,new ProblemDetails{Status=(int)result.StatusCode,Title=result.Problem?.Title??"Zone consumption request failed",Detail=result.Problem?.Detail});
     }
 }

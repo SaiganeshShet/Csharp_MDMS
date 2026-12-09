@@ -35,10 +35,12 @@ public static class DependencyInjection
                 options.Password.RequireNonAlphanumeric = true;
             })
             .AddRoles<IdentityRole<Guid>>()
-            .AddEntityFrameworkStores<MdmsDbContext>();
+            .AddEntityFrameworkStores<MdmsDbContext>()
+            .AddDefaultTokenProviders();
 
         services.AddHttpContextAccessor();
         services.AddScoped<IEndUserService,EndUserService>();
+        services.AddScoped<IZoneAdminService,ZoneAdminService>();
 
         return services;
     }

@@ -1,0 +1,7 @@
+﻿@model MDMS.Web.Controllers.ZoneDashboardPageModel
+@{ ViewData["Title"]="Zone Dashboard"; var header=new MDMS.Web.Models.Components.PageHeaderModel("Zone Dashboard","Monitor meters, customer accounts, and consumption in your zone.","ZONE OVERVIEW","Add Meter","/zone/meters/new"); var chart=new MDMS.Web.Models.Components.ChartCardModel(Model.Chart.Title,"/chart-data/zone-consumption","week","kWh",Model.Chart.Labels,Model.Chart.Values,Model.Chart.Description,IncludeYear:false,IncludeDay:false); }
+<partial name="_PageHeader" model="header" />
+@if(!string.IsNullOrWhiteSpace(Model.Error)){<div class="alert alert-danger mt-3">@Model.Error</div>}
+<div class="row g-3 mt-2">@foreach(var card in Model.Cards){<div class="col-12 col-md-4"><partial name="_StatCard" model="card" /></div>}</div>
+<div class="d-flex gap-2 mt-4"><a class="btn btn-primary" href="/zone/meters/new">Add Meter</a><a class="btn btn-outline-primary" href="/zone/reports">Generate Report</a></div>
+<div class="mt-4"><partial name="_ChartCard" model="chart" /></div>

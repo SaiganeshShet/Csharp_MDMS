@@ -6,7 +6,7 @@ public sealed record StatCardModel(string Label,string Value,string? Change=null
 public sealed record PageHeaderModel(string Title,string? Description=null,string? Eyebrow=null,string? ActionLabel=null,string? ActionUrl=null,IReadOnlyList<BreadcrumbItem>? Breadcrumbs=null);
 public sealed record BreadcrumbItem(string Label,string? Href=null,bool Active=false);
 public sealed record TableColumn(string Key,string Label,bool Sortable=true);
-public sealed record TableAction(string Label,string Url,string Style="outline-primary",bool Confirm=false,string? ConfirmMessage=null,bool Disabled=false);
+public sealed record TableAction(string Label,string Url,string Style="outline-primary",bool Confirm=false,string? ConfirmMessage=null,bool Disabled=false,bool Post=false);
 public sealed record TableRow(string Id,IReadOnlyDictionary<string,string?> Cells,IReadOnlyList<TableAction>? Actions=null);
 public sealed record DataTableModel(string Id,string Search,string? Sort,string SortDir,int Page,int PageSize,int TotalCount,
     IReadOnlyList<TableColumn> Columns,IReadOnlyList<TableRow> Rows,string? EmptyTitle=null,string? EmptyMessage=null,
@@ -14,7 +14,7 @@ public sealed record DataTableModel(string Id,string Search,string? Sort,string 
 public sealed record StatusBadgeModel(string Status);
 public sealed record ChartCardModel(string Title,string Endpoint,string Period="month",string Unit="kWh",
     IReadOnlyList<string>? Labels=null,IReadOnlyList<decimal>? Values=null,string? Description=null,
-    IReadOnlyList<decimal>? PreviousValues=null,string PreviousLabel="Previous period",bool IncludeYear=true);
+    IReadOnlyList<decimal>? PreviousValues=null,string PreviousLabel="Previous period",bool IncludeYear=true,bool IncludeDay=true);
 public sealed record ModalModel(string Id,string Title,string Body,string ConfirmLabel="Save",string CancelLabel="Cancel",string? FormId=null);
 public sealed record ConfirmDialogModel(string Id="confirmDialog",string Title="Please confirm",string Message="Are you sure?",string ConfirmLabel="Continue");
 public sealed record InputFieldModel(string Name,string Label,string? Value=null,string Type="text",string? Placeholder=null,string? Help=null,bool Required=false,string? AutoComplete=null);

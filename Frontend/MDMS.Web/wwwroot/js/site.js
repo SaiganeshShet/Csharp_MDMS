@@ -70,11 +70,14 @@
         bulk?.addEventListener("click", async () => {
             const ids = rows.filter(x => x.checked).map(x => x.value);
             if (!ids.length || !bulk.dataset.url) return;
+            if (!window.confirm(`Deactivate ${ids.length} selected meter(s)?`)) return;
             bulk.disabled = true;
             try {
                 const token = table.querySelector('[data-antiforgery-token] input[name="__RequestVerificationToken"]')?.value;
                 const response = await fetch(bulk.dataset.url, { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { "RequestVerificationToken": token } : {}) }, body: JSON.stringify({ ids }) });
                 if (!response.ok) throw new Error("Bulk action failed");
+                const outcomes = await response.json();
+                window.alert(outcomes.map(x => `${x.record}: ${x.outcome}${x.detail ? ` — ${x.detail}` : ""}`).join("\n"));
                 window.location.reload();
             } catch { bulk.disabled = false; window.MdmsUi?.toast("The selected action could not be completed.", "danger"); }
         });
