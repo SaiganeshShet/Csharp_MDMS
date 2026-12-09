@@ -1,0 +1,17 @@
+@model MDMS.Web.ViewComponents.NotificationMenuModel
+<button class="btn btn-sm btn-outline-secondary notification-toggle position-relative" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications">
+    🔔 <span class="d-none d-sm-inline">Notifications</span>
+    @if (Model.UnreadCount > 0) { <span class="notification-count">@(Model.UnreadCount > 99 ? "99+" : Model.UnreadCount)</span> }
+</button>
+<div class="dropdown-menu dropdown-menu-end notification-dropdown p-0">
+    <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom"><strong>Notifications</strong>
+        @if (Model.UnreadCount > 0) { <form asp-controller="Notifications" asp-action="ReadAll" method="post"><button class="btn btn-link btn-sm p-0">Mark All as Read</button></form> }
+    </div>
+    @if (Model.Items.Count == 0) { <p class="text-muted small px-3 py-3 mb-0">You’re all caught up.</p> }
+    @foreach (var item in Model.Items)
+    {
+        <div class="notification-row @(item.Unread ? "unread" : "")"><span class="notification-dot"></span><span class="notification-message">@item.Message</span>
+            @if (item.Unread) { <form asp-controller="Notifications" asp-action="Read" asp-route-id="@item.Id" method="post"><button class="btn btn-link btn-sm p-0">Mark as Read</button></form> }
+        </div>
+    }
+</div>

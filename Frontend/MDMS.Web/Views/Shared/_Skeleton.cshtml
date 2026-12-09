@@ -1,0 +1,2 @@
+@model MDMS.Web.Models.Components.SkeletonModel
+<div class="skeleton-stack" aria-hidden="true" data-skeleton>@for(var row=0;row<Math.Max(1,Model.Rows);row++){<span class="skeleton-line" style="height:@Model.Height;width:@(row==Model.Rows-1?"62%":"100%")"></span>}</div><span class="visually-hidden">Loading</span>

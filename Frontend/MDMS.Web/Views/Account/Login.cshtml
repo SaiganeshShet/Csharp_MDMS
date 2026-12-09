@@ -1,0 +1,16 @@
+@model MDMS.Web.Controllers.LoginViewModel
+@{ ViewData["Title"]="Sign in"; }
+<section class="login-card">
+    <div class="brand-mark login-mark">M</div><p class="eyebrow">METER DATA MANAGEMENT</p><h1>Welcome back</h1><p class="text-secondary">Sign in to your MDMS workspace.</p>
+    @if (Context.Request.Query.ContainsKey("expired")) { <div class="alert alert-warning">Your session expired. Please sign in again.</div> }
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <form asp-action="Login" method="post" data-disable-submit>
+        <input asp-for="ReturnUrl" type="hidden" />
+        <div class="mb-3"><label asp-for="Email" class="form-label">Email</label><input asp-for="Email" class="form-control" autocomplete="username" /><span asp-validation-for="Email" class="text-danger"></span></div>
+        <div class="mb-2"><label asp-for="Password" class="form-label">Password</label><div class="input-group"><input asp-for="Password" class="form-control" autocomplete="current-password" data-password-field /><button class="btn btn-outline-secondary" type="button" data-password-toggle="Password" aria-label="Show password">Show</button></div><span asp-validation-for="Password" class="text-danger"></span></div>
+        <div class="text-end mb-3"><a asp-action="ForgotPassword" class="small">Forgot Password?</a></div>
+        <div class="form-check mb-4"><input asp-for="RememberMe" class="form-check-input" /><label asp-for="RememberMe" class="form-check-label">Keep me signed in</label></div>
+        <button class="btn btn-primary w-100" type="submit">Sign in</button>
+    </form>
+    @if(Model.ShowDemoAccounts){<aside class="demo-accounts mt-4"><div class="d-flex justify-content-between align-items-center mb-2"><strong>Development demo accounts</strong><span class="badge text-bg-warning">Development only</span></div><div class="demo-list">@foreach(var account in Model.DemoAccounts){<div><span>@account.Role</span><code>@account.Email</code></div>}</div><p class="small text-secondary mb-0 mt-2">Default shared password: <code>MdmsDev@2026!</code></p><p class="small text-secondary mb-0">If the API seed password was overridden, use that value.</p></aside>}
+</section>

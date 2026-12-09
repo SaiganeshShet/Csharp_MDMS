@@ -1,0 +1,3 @@
+@model MDMS.Web.Models.Components.StatusBadgeModel
+@{ var status=Model.Status.Trim();var key=status.ToLowerInvariant();var css=key switch{"active"=>"success","deactivated" or "inactive"=>"secondary","pending"=>"warning","paid"=>"primary","overdue"=>"danger","critical"=>"danger","warning"=>"warning",_=>"secondary"}; }
+<span class="badge rounded-pill text-bg-@css status-badge">@status</span>

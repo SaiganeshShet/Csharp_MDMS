@@ -1,0 +1,2 @@
+@model MDMS.Web.Models.Components.ErrorStateModel
+<div class="error-state text-center" role="alert"><div class="error-state-icon" aria-hidden="true">!</div><h3 class="h6">@Model.Title</h3><p class="text-secondary small">@Model.Message</p>@if(!string.IsNullOrWhiteSpace(Model.RetryUrl)){<a class="btn btn-sm btn-outline-primary" href="@Model.RetryUrl">Try again</a>}else{<button class="btn btn-sm btn-outline-primary" type="button" data-retry>Try again</button>}</div>
