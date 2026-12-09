@@ -1,5 +1,7 @@
 using MDMS.Domain.Entities;
 using MDMS.Infrastructure.Persistence;
+using MDMS.Infrastructure.Queries;
+using MDMS.Application.Abstractions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -29,6 +31,8 @@ public static class DependencyInjection
             })
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<MdmsDbContext>();
+
+        services.AddScoped<ISecurityResourceService,SecurityResourceService>();
 
         return services;
     }

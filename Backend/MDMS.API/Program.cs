@@ -3,6 +3,10 @@ using MDMS.API.Options;
 using MDMS.Infrastructure;
 using MDMS.Infrastructure.Persistence.Seed;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using System.Security.Claims;
+using MDMS.Domain.Enums;
+using MDMS.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 
@@ -104,8 +108,36 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseCors(DefaultCorsPolicy);
 app.UseAuthentication();
+// JWTs remain cryptographically valid until expiry, so check account status on
+// every authenticated request to revoke access immediately after deactivation.
+app.Use(async (context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated == true)
+    {
+        var idValue = context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? context.User.FindFirstValue("sub");
+        if (!Guid.TryParse(idValue, out var userId))
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return;
+        }
+
+        var db = context.RequestServices.GetRequiredService<MdmsDbContext>();
+        var active = await db.Users.AsNoTracking()
+            .AnyAsync(user => user.Id == userId && user.Status == UserStatus.Active, context.RequestAborted);
+        if (!active)
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return;
+        }
+    }
+
+    await next();
+});
 app.UseAuthorization();
 
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }
