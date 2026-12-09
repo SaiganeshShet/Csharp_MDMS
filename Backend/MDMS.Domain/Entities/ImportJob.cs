@@ -3,7 +3,7 @@ using MDMS.Domain.Enums;
 namespace MDMS.Domain.Entities;
 
 /// <summary>
-/// Batch import job for uploading meter readings.
+/// Batch import job for staged customer, meter, or reading imports.
 /// </summary>
 public class ImportJob
 {
@@ -11,6 +11,7 @@ public class ImportJob
     public Guid? ZoneId { get; set; }
     public Guid UploadedByUserId { get; set; }
     public string FileName { get; set; } = string.Empty;
+    public string ImportType { get; set; } = string.Empty;
     public ImportJobStatus Status { get; set; } = ImportJobStatus.Pending;
     public int TotalRows { get; set; }
     public int SuccessCount { get; set; }

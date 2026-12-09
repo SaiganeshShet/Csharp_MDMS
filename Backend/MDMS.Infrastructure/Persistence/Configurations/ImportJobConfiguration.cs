@@ -14,6 +14,10 @@ internal sealed class ImportJobConfiguration : IEntityTypeConfiguration<ImportJo
             .IsRequired()
             .HasMaxLength(260);
 
+        builder.Property(j => j.ImportType)
+            .IsRequired()
+            .HasMaxLength(30);
+
         builder.Property(j => j.Status)
             .HasConversion<string>()
             .HasMaxLength(30)
