@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Mail;
 using System.Text.Encodings.Web;
-using MDMS.API.Options;
+using MDMS.Application.Options;
 using Microsoft.Extensions.Options;
 
 namespace MDMS.API.Services;

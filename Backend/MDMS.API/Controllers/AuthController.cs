@@ -1,7 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using MDMS.API.Options;
+using MDMS.Application.Options;
 using MDMS.Domain.Entities;
 using MDMS.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;

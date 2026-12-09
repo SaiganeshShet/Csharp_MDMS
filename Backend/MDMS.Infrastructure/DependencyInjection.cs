@@ -1,9 +1,12 @@
+using FluentValidation;
 using MDMS.Application.Abstractions;
+using MDMS.Application.Security;
+using MDMS.Application.Validation;
 using MDMS.Domain.Entities;
 using MDMS.Infrastructure.Email;
 using MDMS.Infrastructure.Persistence;
 using MDMS.Infrastructure.Queries;
-using MDMS.Application.Abstractions;
+using MDMS.Infrastructure.Security;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -51,7 +54,7 @@ public static class DependencyInjection
 
         services.AddScoped<IReadService, ReadService>();
         services.AddScoped<IReportService, ReportService>();
-        services.AddScoped<IScopeService, ScopeService>();
+        services.AddScoped<IScopeService, MDMS.Application.Security.ScopeService>();
         services.AddScoped<MDMS.Application.Abstractions.IWriteService, WriteService>();
         services.AddValidatorsFromAssemblyContaining<ZoneWriteValidator>();
         services.AddScoped<MDMS.Application.Abstractions.IAccountSetupNotifier, AccountSetupNotifier>();
