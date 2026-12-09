@@ -15,6 +15,7 @@ builder.Services.AddControllers();
 builder.Services.AddScoped<MDMS.API.Services.PasswordResetEmailSender>();
 builder.Services.AddSingleton<MDMS.API.Services.BillPdfRenderer>();
 builder.Services.AddSingleton<MDMS.API.Services.ZoneReportPdfRenderer>();
+builder.Services.AddSingleton<MDMS.API.Services.EnterprisePdfRenderer>();
 
 // Bind externalized configuration (supplied via dotnet user-secrets or environment variables).
 builder.Services.AddInfrastructure(builder.Configuration);

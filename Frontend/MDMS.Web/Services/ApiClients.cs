@@ -86,9 +86,17 @@ public sealed class AuthApiClient(HttpClient client) : ApiClient(client)
     public Task<ApiResult<JsonElement>> ResetPasswordAsync(string email,string token,string newPassword,CancellationToken ct=default)=>PostAsync<ResetPasswordApiRequest,JsonElement>("api/auth/reset-password",new(email,token,newPassword),ct);
     public Task<ApiResult<JsonElement>> ChangePasswordAsync(string currentPassword,string newPassword,CancellationToken ct=default)=>PostAsync<ChangePasswordApiRequest,JsonElement>("api/auth/change-password",new(currentPassword,newPassword),ct);
 }
-public sealed class ZonesApiClient(HttpClient c):ApiClient(c) { }
+public sealed class ZonesApiClient(HttpClient c):ApiClient(c)
+{
+    public Task<ApiResult<WebPagedResult<EnterpriseZoneData>>> ListEnterpriseAsync(int page,int pageSize,string? search,string? status,CancellationToken ct=default)=>GetAsync<WebPagedResult<EnterpriseZoneData>>($"api/enterprise/zones?page={page}&pageSize={pageSize}&search={Uri.EscapeDataString(search??"")}&status={Uri.EscapeDataString(status??"")}",ct);
+    public Task<ApiResult<EnterpriseZoneDetailsData>> GetEnterpriseAsync(Guid id,CancellationToken ct=default)=>GetAsync<EnterpriseZoneDetailsData>($"api/enterprise/zones/{id}",ct);
+    public Task<ApiResult<EnterpriseZoneData>> CreateEnterpriseAsync(EnterpriseZoneFormModel model,CancellationToken ct=default)=>PostAsync<EnterpriseZoneWriteData,EnterpriseZoneData>("api/enterprise/zones",model.ToRequest(),ct);
+    public Task<ApiResult<EnterpriseZoneData>> UpdateEnterpriseAsync(Guid id,EnterpriseZoneFormModel model,CancellationToken ct=default)=>PutAsync<EnterpriseZoneWriteData,EnterpriseZoneData>($"api/enterprise/zones/{id}",model.ToRequest(),ct);
+    public Task<ApiResult<JsonElement>> SetEnterpriseStatusAsync(Guid id,bool active,CancellationToken ct=default)=>PatchAsync<bool,JsonElement>($"api/enterprise/zones/{id}/status",active,ct);
+}
 public sealed class MetersApiClient(HttpClient c):ApiClient(c)
 {
+    public Task<ApiResult<EnterpriseDashboardData>> EnterpriseDashboardAsync(CancellationToken ct=default)=>GetAsync<EnterpriseDashboardData>("api/enterprise/dashboard",ct);
     public Task<ApiResult<ZoneDashboardData>> DashboardAsync(CancellationToken ct=default)=>GetAsync<ZoneDashboardData>("api/zone/dashboard",ct);
     public Task<ApiResult<WebPagedResult<ZoneMeterData>>> ListZoneAsync(int page,int pageSize,string? search,string? status,string? sort,string? sortDir,CancellationToken ct=default)=>GetAsync<WebPagedResult<ZoneMeterData>>($"api/zone/meters?page={page}&pageSize={pageSize}&search={Uri.EscapeDataString(search??"")}&status={Uri.EscapeDataString(status??"")}&sort={Uri.EscapeDataString(sort??"")}&sortDir={Uri.EscapeDataString(sortDir??"")}",ct);
     public Task<ApiResult<ZoneMeterDetailData>> GetZoneAsync(Guid id,CancellationToken ct=default)=>GetAsync<ZoneMeterDetailData>($"api/zone/meters/{id}",ct);
@@ -99,6 +107,8 @@ public sealed class MetersApiClient(HttpClient c):ApiClient(c)
     public Task<ApiResult<JsonElement>> BulkDeactivateZoneAsync(Guid[] ids,CancellationToken ct=default)=>PostAsync<Guid[],JsonElement>("api/zone/meters/bulk-deactivate",ids,ct);
     public Task<ApiResult<byte[]>> ExportZoneAsync(string? search,string? status,CancellationToken ct=default)=>GetFileAsync($"api/zone/meters/export?search={Uri.EscapeDataString(search??"")}&status={Uri.EscapeDataString(status??"")}",ct);
     public Task<ApiResult<JsonElement>> ImportZoneAsync(ZoneMeterImportRow[] rows,CancellationToken ct=default)=>PostAsync<ZoneMeterImportRow[],JsonElement>("api/zone/meters/import/confirm",rows,ct);
+    public Task<ApiResult<WebPagedResult<EnterpriseMeterData>>> ListEnterpriseAsync(int page,int pageSize,string? search,string? status,Guid? zoneId,CancellationToken ct=default)=>GetAsync<WebPagedResult<EnterpriseMeterData>>($"api/enterprise/meters?page={page}&pageSize={pageSize}&search={Uri.EscapeDataString(search??"")}&status={Uri.EscapeDataString(status??"")}&zoneId={zoneId}",ct);
+    public Task<ApiResult<byte[]>> ExportEnterpriseAsync(string? search,string? status,Guid? zoneId,CancellationToken ct=default)=>GetFileAsync($"api/enterprise/meters/export?search={Uri.EscapeDataString(search??"")}&status={Uri.EscapeDataString(status??"")}&zoneId={zoneId}",ct);
 }
 public sealed class CustomersApiClient(HttpClient c):ApiClient(c)
 {
@@ -107,6 +117,11 @@ public sealed class CustomersApiClient(HttpClient c):ApiClient(c)
     public Task<ApiResult<ZoneCustomerData>> CreateZoneAsync(ZoneCustomerFormModel m,CancellationToken ct=default)=>PostAsync<ZoneCustomerFormModel,ZoneCustomerData>("api/zone/customers",m,ct);
     public Task<ApiResult<ZoneCustomerData>> UpdateZoneAsync(Guid id,ZoneCustomerFormModel m,CancellationToken ct=default)=>PutAsync<ZoneCustomerFormModel,ZoneCustomerData>($"api/zone/customers/{id}",m,ct);
     public Task<ApiResult<JsonElement>> SetZoneStatusAsync(Guid id,bool active,CancellationToken ct=default)=>PatchAsync<bool,JsonElement>($"api/zone/customers/{id}/status",active,ct);
+    public Task<ApiResult<WebPagedResult<EnterpriseUserData>>> ListEnterpriseAsync(int page,int pageSize,string? search,string? role,string? status,Guid? zoneId,CancellationToken ct=default)=>GetAsync<WebPagedResult<EnterpriseUserData>>($"api/enterprise/users?page={page}&pageSize={pageSize}&search={Uri.EscapeDataString(search??"")}&role={Uri.EscapeDataString(role??"")}&status={Uri.EscapeDataString(status??"")}&zoneId={zoneId}",ct);
+    public Task<ApiResult<EnterpriseUserData>> UpdateEnterpriseAsync(Guid id,EnterpriseUserFormModel model,CancellationToken ct=default)=>PutAsync<EnterpriseUserWriteData,EnterpriseUserData>($"api/enterprise/users/{id}",new(model.FullName,model.Email,model.Phone,model.Role,model.ZoneId),ct);
+    public Task<ApiResult<EnterpriseUserData>> GetEnterpriseAsync(Guid id,CancellationToken ct=default)=>GetAsync<EnterpriseUserData>($"api/enterprise/users/{id}",ct);
+    public Task<ApiResult<JsonElement>> SetEnterpriseStatusAsync(Guid id,bool active,CancellationToken ct=default)=>PatchAsync<bool,JsonElement>($"api/enterprise/users/{id}/status",active,ct);
+    public Task<ApiResult<EnterpriseUserCountsData>> EnterpriseCountsAsync(int year,CancellationToken ct=default)=>GetAsync<EnterpriseUserCountsData>($"api/enterprise/users/counts?year={year}",ct);
 }
 public sealed class BillsApiClient(HttpClient c):ApiClient(c)
 {
@@ -136,6 +151,7 @@ public sealed class AlertsApiClient(HttpClient c):ApiClient(c)
     public Task<ApiResult<JsonElement>> MarkReadAsync(Guid id,CancellationToken ct=default)=>PatchAsync<object,JsonElement>($"api/end-user/alerts/{id}/read",new{},ct);
     public Task<ApiResult<JsonElement>> MarkAllReadAsync(CancellationToken ct=default)=>PostAsync<object,JsonElement>("api/end-user/alerts/read-all",new{},ct);
     public Task<ApiResult<IReadOnlyList<ZoneAlertData>>> ListZoneAsync(string? severity,string? status,CancellationToken ct=default)=>GetAsync<IReadOnlyList<ZoneAlertData>>($"api/zone/alerts?severity={Uri.EscapeDataString(severity??"")}&status={Uri.EscapeDataString(status??"")}",ct);
+    public Task<ApiResult<IReadOnlyList<EnterpriseAlertData>>> ListEnterpriseAsync(string? severity,string? status,Guid? zoneId,CancellationToken ct=default)=>GetAsync<IReadOnlyList<EnterpriseAlertData>>($"api/enterprise/alerts?severity={Uri.EscapeDataString(severity??"")}&status={Uri.EscapeDataString(status??"")}&zoneId={zoneId}",ct);
 }
 public sealed class NotificationsApiClient(HttpClient c):ApiClient(c)
 {
@@ -143,7 +159,11 @@ public sealed class NotificationsApiClient(HttpClient c):ApiClient(c)
     public Task<ApiResult<JsonElement>> MarkReadAsync(Guid id,CancellationToken ct=default)=>PatchAsync<object,JsonElement>($"api/notifications/{id}/read",new{},ct);
     public Task<ApiResult<JsonElement>> MarkAllReadAsync(CancellationToken ct=default)=>PostAsync<object,JsonElement>("api/notifications/read-all",new{},ct);
 }
-public sealed class AuditLogsApiClient(HttpClient c):ApiClient(c) { }
+public sealed class AuditLogsApiClient(HttpClient c):ApiClient(c)
+{
+    public Task<ApiResult<WebPagedResult<EnterpriseAuditData>>> ListEnterpriseAsync(int page,int pageSize,string? user,string? status,DateTime? from,DateTime? to,CancellationToken ct=default)=>GetAsync<WebPagedResult<EnterpriseAuditData>>($"api/enterprise/audit-logs?page={page}&pageSize={pageSize}&user={Uri.EscapeDataString(user??"")}&status={Uri.EscapeDataString(status??"")}&from={from?.ToString("yyyy-MM-dd")}&to={to?.ToString("yyyy-MM-dd")}",ct);
+    public Task<ApiResult<byte[]>> ExportEnterpriseAsync(string? user,string? status,DateTime? from,DateTime? to,string format,CancellationToken ct=default)=>GetFileAsync($"api/enterprise/audit-logs/export?user={Uri.EscapeDataString(user??"")}&status={Uri.EscapeDataString(status??"")}&from={from?.ToString("yyyy-MM-dd")}&to={to?.ToString("yyyy-MM-dd")}&format={Uri.EscapeDataString(format)}",ct);
+}
 public sealed class SettingsApiClient(HttpClient c):ApiClient(c)
 {
     public Task<ApiResult<UserProfileData>> GetProfileAsync(CancellationToken ct=default)=>GetAsync<UserProfileData>("api/users/me/profile",ct);
@@ -152,11 +172,19 @@ public sealed class SettingsApiClient(HttpClient c):ApiClient(c)
     public Task<ApiResult<NotificationPreferencesData>> UpdateNotificationPreferencesAsync(NotificationPreferencesFormModel model,CancellationToken ct=default)=>PutAsync<NotificationPreferencesFormModel,NotificationPreferencesData>("api/users/me/notification-preferences",model,ct);
     public Task<ApiResult<ZoneSettingsData>> GetZoneSettingsAsync(CancellationToken ct=default)=>GetAsync<ZoneSettingsData>("api/zone/settings",ct);
     public Task<ApiResult<ZoneSettingsData>> UpdateZoneSettingsAsync(ZoneSettingsData model,CancellationToken ct=default)=>PutAsync<ZoneSettingsData,ZoneSettingsData>("api/zone/settings",model,ct);
+    public Task<ApiResult<EnterpriseSettingsData>> GetEnterpriseSettingsAsync(CancellationToken ct=default)=>GetAsync<EnterpriseSettingsData>("api/enterprise/settings",ct);
+    public Task<ApiResult<EnterpriseSettingsData>> UpdateEnterpriseSettingsAsync(EnterpriseSettingsData model,CancellationToken ct=default)=>PutAsync<EnterpriseSettingsData,EnterpriseSettingsData>("api/enterprise/settings",model,ct);
 }
 public sealed class ReportsApiClient(HttpClient c):ApiClient(c)
 {
     public Task<ApiResult<ZoneReportData>> GetZoneReportAsync(DateTime from,DateTime to,Guid? meterId,CancellationToken ct=default)=>GetAsync<ZoneReportData>($"api/zone/reports/consumption?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}&meterId={meterId}",ct);
     public Task<ApiResult<byte[]>> ExportZoneReportAsync(DateTime from,DateTime to,Guid? meterId,string format,CancellationToken ct=default)=>GetFileAsync($"api/zone/reports/consumption/export?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}&meterId={meterId}&format={Uri.EscapeDataString(format)}",ct);
+    public Task<ApiResult<EnterpriseReportData>> GetEnterpriseComparisonAsync(string period,CancellationToken ct=default)=>GetAsync<EnterpriseReportData>($"api/enterprise/reports/comparison?period={Uri.EscapeDataString(period)}",ct);
+    public Task<ApiResult<byte[]>> ExportEnterpriseComparisonAsync(string period,string format,CancellationToken ct=default)=>GetFileAsync($"api/enterprise/reports/comparison/export?period={Uri.EscapeDataString(period)}&format={Uri.EscapeDataString(format)}",ct);
 }
 public sealed class ImportApiClient(HttpClient c):ApiClient(c) { }
-public sealed class MapApiClient(HttpClient c):ApiClient(c) { }
+public sealed class MapApiClient(HttpClient c):ApiClient(c)
+{
+    public Task<ApiResult<IReadOnlyList<EnterpriseMapZoneData>>> ZonesAsync(CancellationToken ct=default)=>GetAsync<IReadOnlyList<EnterpriseMapZoneData>>("api/enterprise/map/zones",ct);
+    public Task<ApiResult<EnterpriseMapSummaryData>> SummaryAsync(Guid id,CancellationToken ct=default)=>GetAsync<EnterpriseMapSummaryData>($"api/enterprise/map/zones/{id}/summary",ct);
+}

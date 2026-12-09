@@ -41,6 +41,7 @@ public static class DependencyInjection
         services.AddHttpContextAccessor();
         services.AddScoped<IEndUserService,EndUserService>();
         services.AddScoped<IZoneAdminService,ZoneAdminService>();
+        services.AddScoped<IEnterpriseService,EnterpriseService>();
 
         return services;
     }
